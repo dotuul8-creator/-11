@@ -115,6 +115,13 @@ th{font-size:14px;color:var(--mute)}
 dialog{border:0;border-radius:20px;padding:0;max-width:min(480px,92vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(10,12,30,.6)}
 .dlg{padding:24px;display:grid;gap:12px}
+.who-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:22px}
+.pick{display:block;text-align:left;border:3px solid var(--blue);background:var(--bg);border-radius:20px;padding:22px;min-height:140px}
+.pick.on{background:var(--blue);color:#fff}.pick b{display:block;font-size:26px;font-weight:900}.pick .ic{font-size:40px;line-height:1}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;margin-top:12px}
+.names button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:800;text-align:left;padding:8px 14px}
+.names button:hover{border-color:var(--blue)}
+.cls{display:flex;flex-wrap:wrap;gap:8px}.cls button{min-height:44px;padding:6px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:900}.cls button.on{background:var(--ink);color:var(--bg)}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -123,25 +130,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 </head>
 <body>
 <nav class="top" id="nav"><b>МТ · Цахим хичээл</b>
-<a href="#home" data-r="home">Нүүр</a><a href="#mine" data-r="mine">Миний үр дүн</a><a href="#teacher" data-r="teacher">Багш</a>
-<span class="who" id="who"></span></nav>
+<span id="navL"></span>
+<span class="who" id="who"></span><a href="#out" id="outL" style="display:none">Гарах</a></nav>
 <main id="app"><div class="band"><p>Ачаалж байна…</p></div></main>
 
-<dialog id="login"><form class="dlg" id="loginF">
-<h2>Сайн уу! 👋</h2>
-<p class="muted">Үр дүн чинь багшид харагдахын тулд нэр, ангиа бич.</p>
-<label>Овог нэр<input id="lgN" required maxlength="40" autocomplete="name"></label>
-<label>Анги (жишээ нь 11а)<input id="lgC" required maxlength="10"></label>
-<button class="btn pri">Хичээл эхлэх</button>
-</form></dialog>
 
-<dialog id="pin"><form class="dlg" id="pinF">
-<h2>Багшийн хэсэг</h2>
-<p class="muted">Багшийн нууц кодоо оруулна уу.</p>
-<input id="pinV" type="password" inputmode="numeric" autocomplete="off">
-<p id="pinE" class="muted"></p>
-<div class="row"><button class="btn pri">Нэвтрэх</button><button type="button" class="btn" id="pinX">Болих</button></div>
-</form></dialog>
 
 <script>
 {
@@ -332,17 +325,55 @@ function stage(s){const all=DAYS.length;let l3=0,l2=0,l1=0;DAYS.forEach(D=>{cons
 /* ============ ДЭЛГЭЦ ============ */
 const app=document.getElementById('app');
 let ui={tab:{},test:null};
-function navOn(r){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r.startsWith('day')&&a.dataset.r==='home')))
- const s=cur();document.getElementById('who').textContent=s?(s.n+' · '+s.c):''}
-function route(){const h=(location.hash||'#home').slice(1);
- if(!cur()&&h!=='teacher'){navOn('home');renderHome();askLogin();return}
+let mode=null;try{mode=sessionStorage.getItem(LK+'_mode')}catch(e){}
+const setMode=m=>{mode=m;try{m?sessionStorage.setItem(LK+'_mode',m):sessionStorage.removeItem(LK+'_mode')}catch(e){}};
+function navOn(r){const s=cur();const nl=document.getElementById('navL');
+ nl.innerHTML=mode==='t'?'<a href="#teacher" data-r="teacher">Багшийн самбар</a>':(s?'<a href="#home" data-r="home">Нүүр</a><a href="#mine" data-r="mine">Миний үр дүн</a>':'');
+ nl.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r.startsWith('day')&&a.dataset.r==='home')));
+ document.getElementById('who').textContent=mode==='t'?'Багш':(s?(s.n+' · '+s.c):'');
+ document.getElementById('outL').style.display=(mode==='t'||s)?'':'none'}
+function route(){let h=(location.hash||'#home').slice(1);
+ if(h==='out'){store.cur=null;persist();setMode(null);tOK=false;tKey='';teacherDocs=null;entryMode=null;history.replaceState(null,'','#home');h='home'}
+ if(mode==='t'&&!tOK)setMode(null);
+ if(h==='teacher'&&!tOK){navOn('');renderEntry('t');return}
+ if(mode==='t'&&tOK&&h!=='teacher'){location.hash='#teacher';return}
+ if(!cur()&&h!=='teacher'){navOn('');renderEntry(entryMode);return}
  navOn(h);
  if(/^day[1-5]$/.test(h))renderDay(+h[3]-1);else if(h==='mine')renderMine();else if(h==='teacher')renderTeacher();else renderHome();}
 addEventListener('hashchange',()=>{ui.test=null;route();scrollTo(0,0)});
 
-function askLogin(){const d=document.getElementById('login');if(!d.open)try{d.showModal()}catch(e){d.setAttribute('open','')}}
-document.getElementById('loginF').addEventListener('submit',e=>{e.preventDefault();const n=lgN.value.trim(),c=lgC.value.trim();if(!n||!c)return;
- const k=keyOf(n,c);store.students[k]=store.students[k]||{n,c,r:{},p:{},upd:Date.now()};store.cur=k;persist();document.getElementById('login').close();queueSave();sendRow({type:'login'});route()});
+/* ---- нэрсийн жагсаалт ---- */
+let roster=[];try{roster=JSON.parse(localStorage.getItem(LK+'_roster')||'[]')}catch(e){}
+let rosterState=online?'loading':'none';
+const cleanRoster=a=>(Array.isArray(a)?a:[]).filter(Array.isArray).map(x=>[String(x[0]||'').trim().slice(0,10),String(x[1]||'').trim().slice(0,40)]).filter(x=>x[0]&&x[1]);
+function setRoster(a){roster=cleanRoster(a);try{localStorage.setItem(LK+'_roster',JSON.stringify(roster))}catch(e){}}
+roster=cleanRoster(roster);
+async function loadRoster(){if(!online){rosterState='none';return}
+ try{const r=await fetch(URL_+(URL_.includes('?')?'&':'?')+'action=roster');const j=await r.json();if(j&&j.ok){setRoster(j.roster);rosterState='ok'}else rosterState='err'}catch(e){rosterState='err'}}
+loadRoster().then(()=>{if(!cur()&&mode!=='t'&&entryMode==='s')renderEntry('s')});
+
+let entryMode=null,entryCls='',entryMsg='';
+function renderEntry(m){entryMode=m;const classes=[...new Set(roster.map(x=>x[0]))].sort();
+ if(classes.length===1)entryCls=classes[0];
+ let body='';
+ if(m==='s'){
+  if(roster.length){body=`<div class="card line" style="margin-top:20px"><h2>Ангиа сонго</h2><div class="cls">${classes.map(c=>`<button data-cls="${esc(c)}" class="${c===entryCls?'on':''}">${esc(c)}</button>`).join('')}</div>
+   ${entryCls?`<h2 style="margin-top:22px">Нэрээ сонго</h2><div class="names">${roster.filter(x=>x[0]===entryCls).sort((a,b)=>a[1].localeCompare(b[1])).map(x=>`<button data-nm="${esc(x[1])}">${esc(x[1])}</button>`).join('')}</div>`:''}
+   <p class="muted" style="margin-top:14px">Нэрээ олохгүй байвал багшдаа хэлээрэй.</p></div>`}
+  else if(rosterState==='loading')body='<div class="card line" style="margin-top:20px"><p>Сурагчдын нэрсийг ачаалж байна…</p></div>';
+  else body=`<div class="card line" style="margin-top:20px"><h2>Нэрээ бич</h2><p class="muted">${rosterState==='err'?'Нэрсийн жагсаалтыг ачаалж чадсангүй. ':'Багш нэрсийн жагсаалт оруулаагүй байна. '}Нэр, ангиа бичээд орно уу.</p>
+   <form id="manF" class="row"><input id="mN" placeholder="Овог нэр" maxlength="40" required style="flex:1 1 220px"><input id="mC" placeholder="Анги (11а)" maxlength="10" required style="flex:0 1 140px"><button class="btn pri">Орох</button></form></div>`}
+ if(m==='t')body=`<div class="card line" style="margin-top:20px;max-width:460px"><h2>Багшийн нэвтрэлт</h2><form id="tF" style="display:grid;gap:12px"><label>Нууц үг<input id="tP" type="password" autocomplete="current-password" required></label><button class="btn pri">Нэвтрэх</button><p class="muted" id="tE">${esc(entryMsg)}</p></form></div>`;
+ app.innerHTML=`<section class="band hero"><div class="wrap"><span class="tag">11-р анги · Мэдээллийн технологи</span><h1>Тавтай морил!</h1><p>Хэн нэвтрэх вэ?</p>
+ <div class="who-pick"><button class="pick ${m==='s'?'on':''}" data-m="s"><span class="ic">🎒</span><b>Сурагч</b>Ангиа, нэрээ сонгоод хичээлээ эхэл</button><button class="pick ${m==='t'?'on':''}" data-m="t"><span class="ic">🧑‍🏫</span><b>Багш</b>Нууц үгээр орж, дүн ба нэрсийн жагсаалтаа удирд</button></div>
+ ${body}</div></section>`;
+ app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{entryMsg='';if(b.dataset.m==='s'&&rosterState==='err'){rosterState='loading';loadRoster().then(()=>entryMode==='s'&&renderEntry('s'))}renderEntry(b.dataset.m);if(b.dataset.m==='t'){const p=document.getElementById('tP');p&&p.focus()}});
+ app.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{entryCls=b.dataset.cls;renderEntry('s')});
+ app.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>studentIn(b.dataset.nm,entryCls));
+ const mf=document.getElementById('manF');if(mf)mf.onsubmit=e=>{e.preventDefault();const n=document.getElementById('mN').value.trim(),c=document.getElementById('mC').value.trim();if(n&&c)studentIn(n,c)};
+ const tf=document.getElementById('tF');if(tf)tf.onsubmit=e=>{e.preventDefault();teacherLogin(document.getElementById('tP').value)}}
+function studentIn(n,c){const k=keyOf(n,c);store.students[k]=store.students[k]||{n,c,r:{},p:{},upd:Date.now()};store.cur=k;setMode('s');persist();sendRow({type:'login'});
+ if(location.hash==='#home'||!location.hash)route();else location.hash='#home'}
 
 function renderHome(){const s=cur();
  app.innerHTML=`<section class="band hero"><div class="wrap">
@@ -353,9 +384,9 @@ function renderHome(){const s=cur();
  </div></section>
  <section class="band"><div class="wrap"><div class="grid">${DAYS.map((D,i)=>{const n=dayDone(s,D.id);return`<div class="card line"><span class="tag">${i+1}-р өдөр · ${D.tag}</span><h3>${D.title}</h3><p class="muted">${D.goal}</p><div class="bar" aria-label="ахиц"><b style="width:${n/3*100}%"></b></div><p class="muted" style="margin-top:6px">${n}/3 түвшин давсан</p><a class="btn pri" style="display:inline-block;text-decoration:none" href="#day${i+1}">${n?'Үргэлжлүүлэх':'Эхлэх'}</a></div>`}).join('')}</div>
  <p class="sync" id="sync" style="margin-top:20px">${syncMsg}</p>
- ${s?`<p class="muted">Та ${esc(s.n)} биш үү? <button class="btn" id="sw" style="min-height:36px;padding:4px 12px">Сурагч солих</button></p>`:''}
+ ${s?`<p class="muted">Та ${esc(s.n)} биш үү? <a href="#out">Гарч, өөрийн нэрээ сонгоно уу</a>.</p>`:''}
  </div></section>`;
- const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{store.cur=null;persist();lgN.value='';lgC.value='';route()}}
+ }
 
 function renderDay(i){const D=DAYS[i],s=cur();const tab=ui.tab[D.id]||'th';
  const tabs=[['th','📖 Онол'],['act','🧩 Дасгал'],['pr','🛠 Практик'],['ts','✅ Сорил']];
@@ -445,19 +476,24 @@ function rowsToDocs(rows){const st={};const L=/^d[1-5]$/;
   if(x.type==='practice'&&L.test(x.day)){const d=Math.min(+x.done||0,10);if(!S.p['_'+x.day]||at>=S.p['_'+x.day]){S.p['_'+x.day]=at;S.p[x.day]=Array.from({length:d},(_,i)=>i)}}});
  for(const k in st)for(const x in st[k].p)if(x[0]==='_')delete st[k].p[x];
  return[{students:st}]}
-async function teacherLogin(key){pinE.textContent='Шалгаж байна…';
- if(!online){if(key===String(CFG.LOCAL_PIN||'2026')){tOK=true;pin.close();route()}else pinE.textContent='Код буруу байна.';return}
- try{const rows=await loadSheet(key);tKey=key;teacherDocs=rowsToDocs(rows);tOK=true;pin.close();route()}catch(e){pinE.textContent=e.message==='bad key'?'Код буруу байна.':'Sheet-тэй холбогдож чадсангүй. Интернэт ба тохиргоогоо шалгана уу.'}}
-document.getElementById('pinF').addEventListener('submit',e=>{e.preventDefault();teacherLogin(pinV.value)});
-document.getElementById('pinX').onclick=()=>{pin.close();location.hash='#home'};
+function tErr(m){entryMsg=m;const e=document.getElementById('tE');if(e)e.textContent=m}
+function goTeacher(){tOK=true;setMode('t');entryMsg='';if(location.hash==='#teacher')route();else location.hash='#teacher'}
+async function teacherLogin(key){tErr('Шалгаж байна…');
+ if(!online){if(key===String(CFG.LOCAL_PIN||'2026'))goTeacher();else tErr('Нууц үг буруу байна.');return}
+ try{const rows=await loadSheet(key);tKey=key;teacherDocs=rowsToDocs(rows);goTeacher()}
+ catch(e){tErr(e.message==='bad key'?'Нууц үг буруу байна.':'Sheet-тэй холбогдож чадсангүй. Интернэт ба тохиргоогоо шалгана уу.')}}
+async function saveRoster(list){list=cleanRoster(list);
+ if(!online){setRoster(list);return true}
+ try{await fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({type:'roster',key:tKey,roster:list})});
+  await new Promise(r=>setTimeout(r,800));await loadRoster();return rosterState==='ok'&&roster.length===list.length}catch(e){return false}}
 function allStudents(){const m={};const add=(k,s)=>{if(!s||typeof s!=='object')return;const r={};for(const x in (s.r||{})){const v=s.r[x];if(/^d[1-5]-[0-2]$/.test(x)&&v&&typeof v==='object')r[x]={best:+v.best||0,tries:+v.tries||0,at:+v.at||0,last:+v.last||0,hist:Array.isArray(v.hist)?v.hist.filter(Array.isArray).map(h=>[+h[0]||0,+h[1]||0]):[]}}const p={};for(const x in (s.p||{}))if(/^d[1-5]$/.test(x)&&Array.isArray(s.p[x]))p[x]=s.p[x].map(Number);m[k]=mergeS(m[k],{n:String(s.n||'').slice(0,40),c:String(s.c||'').slice(0,10),r,p,upd:+s.upd||0})};
  (teacherDocs||[]).forEach(d=>{const st=d&&d.students;if(st&&typeof st==='object')for(const k in st)add(k,st[k])});
  for(const k in store.students)add(k,store.students[k]);
  for(const k in store.imp)add(k,store.imp[k]);
+ roster.forEach(x=>{const k=keyOf(x[1],x[0]);if(!m[k])add(k,{n:x[1],c:x[0],r:{},p:{}})});
  return Object.entries(m).map(([k,s])=>({k,...s}))}
 function renderTeacher(){
- if(!isOwner&&!tOK){app.innerHTML='<section class="band"><div class="wrap"><h1>Багшийн хэсэг</h1><p>Нэвтрэх шаардлагатай.</p><button class="btn pri" id="op">Нэвтрэх</button></div></section>';
-  const o=()=>{pinV.value='';pinE.textContent='';try{pin.showModal()}catch(e){}};document.getElementById('op').onclick=o;o();return}
+ if(!tOK){renderEntry('t');return}
  let all=allStudents();const classes=[...new Set(all.map(s=>s.c))].sort();
  let L=all.filter(s=>(!tF.c||s.c===tF.c)&&(!tF.q||s.n.toLowerCase().includes(tF.q.toLowerCase()))).sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
  const n=L.length;const avg=(d,l)=>{const v=L.map(s=>s.r[rk(d,l)]?.best).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
@@ -479,11 +515,27 @@ function renderTeacher(){
  ${L.map(s=>{const[st,c]=stage(s);return`<tr class="click" data-k="${esc(s.k)}"><td><b>${esc(s.n)}</b></td><td>${esc(s.c)}</td>${DAYS.map(D=>`<td>${[0,1,2].map(l=>{const b=s.r[rk(D.id,l)]?.best;return`<span class="chip ${b==null?'':b>=THR[l]?'p':'f'}" title="${LVN[l]}">${b==null?'–':b+'%'}</span>`}).join('')}</td>`).join('')}<td><span class="chip ${c}">${st}</span></td></tr>
  ${tSel===s.k?`<tr><td colspan="${DAYS.length+3}">${detail(s)}</td></tr>`:''}`}).join('')}
  </tbody></table></div><p class="muted">Цэнхэр: босго давсан. Улаан хүрээ: давж чадаагүй. “–”: өгөөгүй. Мөр дээр дарж дэлгэрэнгүйг харна.</p>`:'<div class="card"><h3>Одоогоор үр дүн алга</h3><p>Сурагчид сорил өгмөгц энд гарна. Онлайн биш бол сурагчийн “Багшид илгээх код”-ыг доор оруулна уу.</p></div>'}
- <div class="card" style="margin-top:24px"><h3>Сурагчийн кодоор үр дүн оруулах</h3><p class="muted">Нэг мөрөнд нэг код. Олон кодыг зэрэг оруулж болно.</p><textarea id="imp" placeholder="MT1.…"></textarea>
+ <div class="card" style="margin-top:24px"><h3>Сурагчдын нэрсийн жагсаалт</h3>
+ <p class="muted">Сурагчид нэвтрэхдээ энэ жагсаалтаас ангиа, нэрээ сонгоно. Нэг мөрөнд нэг сурагчийн нэр бичнэ. Excel-ээс нэрсийн баганыг хуулж буулгаж болно. Хадгалахад тухайн ангийн жагсаалт бүхэлдээ шинэчлэгдэнэ.</p>
+ <p>${(()=>{const c={};roster.forEach(x=>c[x[0]]=(c[x[0]]||0)+1);const e=Object.entries(c).sort();return e.length?'Хадгалсан ангиуд (дарж засна): '+e.map(([k,v])=>`<button class="chip" data-rc="${esc(k)}" style="cursor:pointer;background:var(--bg)">${esc(k)} · ${v} сурагч</button>`).join(' '):'<span class="muted">Одоогоор нэр оруулаагүй.</span>'})()}</p>
+ <label style="display:block;max-width:180px">Анги<input id="rC" maxlength="10" placeholder="11а"></label>
+ <label style="display:block;margin-top:8px">Нэрс<textarea id="rN" rows="8" placeholder="Бат Болд&#10;Сараа&#10;Тэмүүлэн"></textarea></label>
+ <div class="row" style="margin-top:8px"><button class="btn pri" id="rS">Энэ ангийн жагсаалтыг хадгалах</button><button class="btn" id="rD">Ангийг устгах</button><span class="muted" id="rM"></span></div></div>
+ <div class="card" style="margin-top:16px"><h3>Сурагчийн кодоор үр дүн оруулах</h3>
+<p class="muted">Нэг мөрөнд нэг код. Олон кодыг зэрэг оруулж болно.</p><textarea id="imp" placeholder="MT1.…"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn pri" id="impB">Оруулах</button><span class="muted" id="impM"></span></div></div>
  <div class="card line" style="margin-top:16px"><h3>Гүйцэтгэлийн түвшний тайлбар</h3><ul><li><b>Бие даан гүйцэтгэсэн</b>: 4+ өдрийн 3-р түвшинг (80%) давсан</li><li><b>Бага дэмжлэгтэй</b>: 3+ өдрийн 2-р түвшинг (70%) давсан</li><li><b>Чиглүүлэгтэй</b>: дор хаяж нэг 1-р түвшин (60%) давсан</li><li><b>Хараахан гүйцэтгээгүй</b>: нэг ч түвшин давуулаагүй</li></ul></div>
  </div></section>`;
- const rf=document.getElementById('rf');if(rf)rf.onclick=async()=>{rf.disabled=true;rf.textContent='Ачаалж байна…';try{teacherDocs=rowsToDocs(await loadSheet(tKey))}catch(e){}renderTeacher()};
+ const rf=document.getElementById('rf');if(rf)rf.onclick=async()=>{rf.disabled=true;rf.textContent='Ачаалж байна…';try{teacherDocs=rowsToDocs(await loadSheet(tKey));await loadRoster()}catch(e){}renderTeacher()};
+ const rC=document.getElementById('rC'),rN=document.getElementById('rN'),rM=document.getElementById('rM');
+ const fill=()=>{const c=rC.value.trim();rN.value=roster.filter(x=>x[0]===c).map(x=>x[1]).join('\n')};
+ rC.onchange=fill;app.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{rC.value=b.dataset.rc;fill();rN.focus()});
+ const doSave=async del=>{const c=rC.value.trim();if(!c){rM.textContent='Ангиа бичнэ үү.';return}
+  const names=del?[]:[...new Set(rN.value.split('\n').map(x=>x.replace(/\t.*/,'').trim()).filter(Boolean))];
+  rM.textContent='Хадгалж байна…';const ok=await saveRoster([...roster.filter(x=>x[0]!==c),...names.map(n=>[c,n])]);
+  if(ok){renderTeacher();const c2=document.getElementById('rC');if(c2&&!del){c2.value=c;document.getElementById('rN').value=names.join('\n')}const m=document.getElementById('rM');if(m)m.textContent=del?c+' ангийг устгалаа.':c+' ангийн '+names.length+' сурагч хадгалагдлаа ✓'}
+  else rM.textContent='Хадгалж чадсангүй. Интернэт болон Code.gs-ийн шинэ хувилбарыг шалгана уу.'};
+ document.getElementById('rS').onclick=()=>doSave(false);document.getElementById('rD').onclick=()=>doSave(true);
  document.getElementById('fc').onchange=e=>{tF.c=e.target.value;renderTeacher()};
  const fq=document.getElementById('fq');fq.oninput=e=>{tF.q=e.target.value;clearTimeout(fq._t);fq._t=setTimeout(()=>{renderTeacher();const f=document.getElementById('fq');f.focus();f.setSelectionRange(f.value.length,f.value.length)},300)};
  app.querySelectorAll('tr.click').forEach(r=>r.onclick=()=>{tSel=tSel===r.dataset.k?null:r.dataset.k;renderTeacher()});
