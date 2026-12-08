@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>МТ хоцрогдол арилгах цахим хичээл</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: найрсаг дасгалжуулагч, тодорхой, урам өгөх; 15–17 насны сурагчид
+   IDEA: автобусны маршрутын зураглал: 5 буудал, буудал бүрт 3 шат
+   PICTURE: нүүрэнд маршрутын шугам, буудал бүр дээр түвшний гэрэл асна
+   COLOUR and TYPE: цагаан, гүн цэнхэр #2340d8, аюулгүйн шар #ffd400, бетон саарал; Nunito
+   LAYOUT: дээд мөрөнд навигаци, маршрут, дараа нь өдрийн картууд; өдөр дотор табууд */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121318);--ink:light-dark(#15161a,#eef0f6);--mute:light-dark(#5b5f6b,#a3a8b6);
+--card:light-dark(#f2f2ef,#1d1f27);--line:light-dark(#d9d9d4,#30333e);
+--blue:light-dark(#2340d8,#7d92ff);--blueInk:#ffffff;--yel:#ffd400;--ok:light-dark(#0f7b45,#4fd18b);--bad:light-dark(#c4262e,#ff7b80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:900}h2{font-size:clamp(24px,3.4vw,32px);font-weight:900}h3{font-size:19px;font-weight:800}
+p{margin:0 0 .8em}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:800}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--blueInk)}
+.btn.yel{background:var(--yel);border-color:var(--yel);color:#15161a}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);width:100%}
+textarea{min-height:90px}
+nav.top{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px max(5vw,16px)}
+nav.top b{font-weight:900;margin-right:auto}
+nav.top a{color:#fff;text-decoration:none;font-weight:800;padding:8px 10px;border-radius:10px}
+nav.top a.on{background:var(--yel);color:#15161a}
+.who{font-size:14px;opacity:.9}
+.sync{font-size:13px;color:var(--mute)}
+/* route */
+.hero{background:var(--card)}
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:26px;position:relative}
+.route::before{content:"";position:absolute;left:10%;right:10%;top:34px;height:10px;border-radius:6px;background:var(--blue)}
+.stop{position:relative;text-align:center;text-decoration:none;color:var(--ink);padding:0 6px}
+.dot{width:78px;height:78px;margin:0 auto;border-radius:50%;background:var(--bg);border:8px solid var(--blue);display:grid;place-items:center;font-weight:900;font-size:24px;position:relative;z-index:1;transition:transform .2s}
+.stop:hover .dot{transform:scale(1.07)}
+.stop.done .dot{background:var(--yel);color:#15161a}
+.stop .t{font-weight:900;margin-top:10px;font-size:15px}
+.stop .s{font-size:13px;color:var(--mute)}
+.pips{display:flex;gap:5px;justify-content:center;margin-top:6px}
+.pip{width:14px;height:14px;border-radius:4px;border:2px solid var(--blue)}
+.pip.on{background:var(--blue)}
+@media(max-width:700px){.route{grid-template-columns:1fr;gap:14px}.route::before{left:37px;right:auto;width:10px;top:20px;bottom:20px;height:auto}
+.stop{display:grid;grid-template-columns:78px 1fr;gap:4px 14px;text-align:left;align-items:center}.stop .dot{grid-row:span 3;margin:0}.stop .t{margin:0}.pips{justify-content:flex-start;margin:0}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;padding:20px}
+.card.line{background:var(--bg);border:2px solid var(--line)}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:20px;background:var(--yel);color:#15161a;margin-bottom:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.tabs button{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.theory{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.theory .card h3{display:flex;gap:10px;align-items:center}
+.n{flex:none;width:32px;height:32px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:16px}
+.card ul{margin:0;padding-left:20px}.card li{margin:3px 0}
+.key{background:var(--yel);color:#15161a;padding:0 4px;border-radius:4px;font-weight:800}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+.demo td.f{background:light-dark(#e3e8ff,#252d5a)}
+.demo tr.r td{background:light-dark(#fff3b0,#4a4210)}
+/* activity */
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item span{flex:1 1 180px;font-weight:700}
+.item button{min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px}
+.item button.sel{border-color:var(--blue);background:var(--blue);color:#fff}
+.item.ok span::after{content:"  ✓ зөв";color:var(--ok)}
+.item.no span::after{content:"  ✗ дахин бод";color:var(--bad)}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:24px;height:24px;min-height:0;flex:none;margin-top:2px;accent-color:var(--blue)}
+/* levels */
+.levels{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.lv{border-radius:18px;padding:20px;border:3px solid var(--blue);background:var(--bg)}
+.lv.lock{border-color:var(--line);color:var(--mute)}
+.lv.pass{background:light-dark(#eef1ff,#1c2350)}
+.lv .big{font-size:40px;font-weight:900;line-height:1}
+.q{padding:18px;border-radius:16px;background:var(--card);margin-bottom:14px}
+.q .qt{font-weight:800;margin-bottom:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;margin:6px 0;border-radius:12px;border:2px solid var(--line);background:var(--bg);min-height:44px}
+.opt.sel{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.opt.right{border-color:var(--ok);background:light-dark(#e6f6ed,#123222)}
+.opt.wrong{border-color:var(--bad);background:light-dark(#fdeaea,#3a1517)}
+.opt i{font-style:normal;font-weight:900;flex:none;width:26px;height:26px;border-radius:8px;background:var(--card);display:grid;place-items:center;font-size:14px}
+.exp{margin-top:8px;font-size:15px;color:var(--mute)}
+.score{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:20px;border-radius:18px;background:var(--blue);color:#fff;margin-bottom:16px}
+.score.fail{background:var(--ink);color:var(--bg)}
+.score .big{font-size:clamp(44px,8vw,64px);font-weight:900;line-height:1}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar>b{display:block;height:100%;background:var(--blue)}
+/* results */
+.chip{display:inline-block;min-width:44px;text-align:center;font-size:13px;font-weight:800;padding:3px 6px;border-radius:8px;margin:1px;border:2px solid var(--line);white-space:nowrap}
+.chip.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.f{border-color:var(--bad);color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:14px 0}
+.tile{background:var(--card);border-radius:16px;padding:16px}.tile b{display:block;font-size:34px;font-weight:900;line-height:1.1}.tile span{font-size:14px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>*{flex:0 1 auto}
+.muted{color:var(--mute);font-size:14px}
+.flash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.fc{min-height:120px;border-radius:16px;border:2px solid var(--blue);background:var(--bg);padding:14px;text-align:left;font-weight:800}
+.fc.open{background:var(--blue);color:#fff;font-weight:600}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(480px,92vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,12,30,.6)}
+.dlg{padding:24px;display:grid;gap:12px}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="top" id="nav"><b>МТ · Цахим хичээл</b>
+<a href="#home" data-r="home">Нүүр</a><a href="#mine" data-r="mine">Миний үр дүн</a><a href="#teacher" data-r="teacher">Багш</a>
+<span class="who" id="who"></span></nav>
+<main id="app"><div class="band"><p>Ачаалж байна…</p></div></main>
+
+<dialog id="login"><form class="dlg" id="loginF">
+<h2>Сайн уу! 👋</h2>
+<p class="muted">Үр дүн чинь багшид харагдахын тулд нэр, ангиа бич.</p>
+<label>Овог нэр<input id="lgN" required maxlength="40" autocomplete="name"></label>
+<label>Анги (жишээ нь 11а)<input id="lgC" required maxlength="10"></label>
+<button class="btn pri">Хичээл эхлэх</button>
+</form></dialog>
+
+<dialog id="pin"><form class="dlg" id="pinF">
+<h2>Багшийн хэсэг</h2>
+<p class="muted">Багшийн нууц кодоо оруулна уу.</p>
+<input id="pinV" type="password" inputmode="numeric" autocomplete="off">
+<p id="pinE" class="muted"></p>
+<div class="row"><button class="btn pri">Нэвтрэх</button><button type="button" class="btn" id="pinX">Болих</button></div>
+</form></dialog>
+
+<script>
+{
+/* ============ АГУУЛГА ============ */
+const THR=[60,70,80];
+const LVN=['1-р түвшин','2-р түвшин','3-р түвшин'];
+const LVD=['Суурь ойлголт, нэр томьёо таних','Ойлголтоо хэрэглэх, дараалал тогтоох','Кейс, алдааг шинжлэх, шинэ нөхцөлд хэрэглэх'];
+// асуулт: [асуулт, ЗӨВ хариулт, буруу1, буруу2, буруу3, тайлбар]
+const DAYS=[
+{id:'d1',tag:'Хичээл 2 ба 3',title:'МХХТ-ийн ёс зүй, аюулгүй байдал ба мэдээллийн нэгдсэн боловсруулалт',short:'Ёс зүй ба багц мэдээлэл',bp:'Блюпринт 1–2',
+goal:'МХХТ-ийн ёс зүй, оюуны өмч, лицензийн ялгааг кейс дээр тайлбарлаж, багц мэдээллийг төлөвлөн боловсруулж, хадгалах аргаа сонгоно.',
+theory:[
+['МХХТ-ийн ёс зүй','<p>Мэдээллийн технологи ашиглахдаа бусдын эрх, хувийн мэдээллийг хүндэтгэх, үнэн зөв мэдээлэл түгээх хэм хэмжээ.</p><ul><li>Бусдын зураг, мэдээллийг <span class="key">зөвшөөрөлгүй</span> түгээхгүй</li><li>Кибер дээрэлхэлд оролцохгүй, харин мэдэгдэнэ</li><li>Худал мэдээ шалгалгүй дамжуулахгүй</li></ul>'],
+['Оюуны өмч ба зохиогчийн эрх','<p><b>Оюуны өмч</b> бол хүний оюуны бүтээл: зохиол, дуу, зураг, програм, бүтээгдэхүүний нэр.</p><p><b>Зохиогчийн эрх</b> бүтээлийг <span class="key">бүтээсэн мөчөөс</span> автоматаар үүснэ. Хуулбарлах, түгээх, өөрчлөх эрх зохиогчид хамаарна. Бусдын бүтээлийг ашиглахдаа эх сурвалжийг заана (ишлэл).</p>'],
+['Програм хангамжийн лиценз','<ul><li><b>Хаалттай эх</b>: эх код нууц, лиценз худалдаж авч ашиглана (Windows, MS Office, Photoshop).</li><li><b>Нээлттэй эх</b>: эх кодыг үзэх, өөрчлөх, түгээх эрхтэй (Linux, LibreOffice, Audacity, GIMP).</li><li><b>Freeware</b>: үнэгүй ч эх код нь хаалттай байж болно.</li><li><b>Shareware</b>: туршиж үзээд, дараа нь төлнө.</li><li><b>Creative Commons</b>: зохиогч ямар нөхцөлөөр ашиглуулахаа заадаг (CC BY, CC0).</li></ul><p>“Crack” хийсэн програм нь лицензийн зөрчил бөгөөд хортой програмын эрсдэлтэй.</p>'],
+['Мэдээллийн аюулгүй байдал','<ul><li>Хүчтэй нууц үг: 8+ тэмдэгт, том жижиг үсэг, тоо, тусгай тэмдэгт</li><li>2 шатлалт баталгаажуулалт (нууц үг + утсанд ирэх код)</li><li><b>Фишинг</b>: хуурамч имэйл, сайтаар нууц үг залилан авах. Линкийг шалгалгүй дарахгүй.</li><li>Хортой програмаас хамгаалах: албан ёсны эх сурвалжаас татах, вирусын хамгаалалт</li></ul>'],
+['Багц мэдээлэл ба боловсруулах дараалал','<p><b>Багц мэдээлэл</b>: олон эх сурвалжаас цуглуулж, нэг зорилгод нэгтгэсэн текст, хүснэгт, зураг, график.</p><p>Дараалал: <span class="key">зорилго</span> → цуглуулах → ангилах, шүүх → боловсруулах (хүснэгт, график) → танилцуулах → хадгалах.</p><p>Төлөвлөгөөнд: зорилго, эх сурвалж, хэрэгсэл (програм), хугацаа, хүлээгдэх үр дүн.</p>'],
+['Мэдээллийг хадгалах','<ul><li>Локал: хатуу диск, флаш санах ой</li><li>Үүлэн: Google Drive, OneDrive (хуваалцаж хамтран ажиллана)</li><li>Ойлгомжтой нэршил: <code>2026-12-08_11a_sudalgaa.docx</code></li><li><b>3-2-1 дүрэм</b>: 3 хуулбар, 2 өөр төрлийн төхөөрөмж, 1 нь өөр газар</li></ul>']],
+act:{p:'Програм бүрийг лицензийн төрлөөр нь ангил.',b:['Нээлттэй эх','Хаалттай эх'],i:[['LibreOffice',0],['Microsoft Word',1],['Linux',0],['Windows',1],['Audacity',0],['Adobe Photoshop',1],['GIMP',0],['MS Access',1]]},
+prac:{t:'Кейс ба төлөвлөгөө',d:'Болд интернэтээс олсон алдартай дууг өөрийн видеондоо зөвшөөрөлгүй ашиглаж, сошиалд нийтэлжээ. Мөн “Ангийн сурагчдын дэлгэцийн цаг” судалгаа хийхээр болжээ.',s:['Болдын кейс дэх зохиогчийн эрхийн зөрчлийг нэрлэж тэмдэглэв','Зөрчлийг засах 2 арга бичив (зөвшөөрөл авах, CC0 хөгжим сонгох)','Судалгааны зорилгыг 1 өгүүлбэрээр бичив','Мэдээллийн эх сурвалж, хэрэгсэл, хугацааг төлөвлөв','Файлын нэршил ба 3-2-1 хадгалалтын төлөвлөгөө гаргав']},
+tests:[
+[['Програмын эх кодыг үзэх, өөрчлөх, түгээхийг зөвшөөрдөг лиценз аль нь вэ?','Нээлттэй эх','Хаалттай эх','Shareware','Туршилтын хувилбар','Нээлттэй эхийн лиценз эх кодыг чөлөөтэй ашиглах эрх өгдөг.'],
+['Аль нь хаалттай эхийн програм вэ?','Microsoft Word','LibreOffice','Audacity','GIMP','MS Word-ийн эх код нууц, лицензээр худалдаалагддаг.'],
+['Зохиогчийн эрх хэзээ үүсэх вэ?','Бүтээлийг бүтээсэн мөчөөс','Улсын бүртгэлд бүртгүүлсний дараа','Интернэтэд тавьсны дараа','Худалдаж эхэлсний дараа','Зохиогчийн эрх бүртгэлгүйгээр, бүтээсэн мөчөөс үүснэ.'],
+['Аль нь хамгийн хүчтэй нууц үг вэ?','Bold_2008!kx','123456','bold2008','qwerty','Том жижиг үсэг, тоо, тэмдэгт холилдсон урт нууц үг хүчтэй.'],
+['Хуурамч имэйл, сайтаар нууц үг залилан авахыг юу гэдэг вэ?','Фишинг','Нөөцлөлт','Шифрлэлт','Лиценз','Фишинг бол хуурмаг аргаар мэдээлэл залилах халдлага.']],
+[['Багц мэдээлэл боловсруулах зөв дараалал аль нь вэ?','Зорилго → цуглуулах → ангилах → боловсруулах → танилцуулах','Цуглуулах → танилцуулах → зорилго → ангилах','Боловсруулах → зорилго → цуглуулах → хадгалах','Танилцуулах → цуглуулах → боловсруулах → зорилго','Ажил үргэлж зорилгоо тодорхойлохоос эхэлнэ.'],
+['3-2-1 нөөцлөлтийн дүрэм юу вэ?','3 хуулбар, 2 өөр төрлийн төхөөрөмж, 1 нь өөр газар','3 өдөрт 2 удаа, 1 флашанд','3 хавтас, 2 файл, 1 нууц үг','3 програм, 2 компьютер, 1 сервер','Нэг төхөөрөмж эвдэрсэн ч мэдээлэл үлдэнэ.'],
+['Файлыг аль нэрээр хадгалах нь хамгийн зөв вэ?','2026-12-08_11a_sudalgaa_tailan.docx','шинэ файл (2).docx','asdf.docx','final_final2.docx','Огноо, анги, агуулга орсон нэр хайхад хялбар.'],
+['Интернэтээс авсан зургийг илтгэлдээ ашиглахдаа юу хийх нь зөв вэ?','Эх сурвалжийг заах эсвэл CC лицензтэй зураг сонгох','Зургийн нэрийг өөрчлөх','Зургийг бага зэрэг тайрах','Юу ч хийх шаардлагагүй','Ишлэл, лиценз нь зохиогчийн эрхийг хүндэтгэх арга.'],
+['Багц мэдээллийн төлөвлөгөөнд заавал багтах зүйл аль нь вэ?','Зорилго, эх сурвалж, хэрэгсэл, хугацаа','Зөвхөн фонтын өнгө','Компьютерийн үнэ','Зөвхөн гарчиг','Төлөвлөгөө ажлыг хэрхэн, юугаар, хэзээ хийхийг заана.']],
+[['Сурагч “crack” хийсэн Photoshop суулгажээ. Ямар хоёр асуудал үүсэх вэ?','Лицензийн зөрчил ба хортой програмын эрсдэл','Компьютер хурдан болно','Үнэгүй болсон тул асуудалгүй','Зөвхөн интернэт удаашрана','Хулгайн програм хууль зөрчих ба вирус агуулах магадлал өндөр.'],
+['Найз чинь ангийн чатанд нэг сурагчийн зургийг шоолж тавья гэв. Зөв үйлдэл аль нь вэ?','Татгалзаж, бусдын зургийг зөвшөөрөлгүй түгээхгүй байх','Тавьчихаад дараа нь устгах','Нэргүйгээр тавих','Хэдхэн найздаа л явуулах','Энэ нь кибер дээрэлхэл, хувийн эрхийн зөрчил.'],
+['Сургуулийн компьютерт хадгалсан ажил дараагийн хичээлээр устсан байв. Хамгийн зөв шийдэл?','Үүлэн сан болон флашанд давхар хадгалах','Ширээний гадаргуу дээр хадгалах','Хадгалахгүй, дахин хийх','Файлын нэрийг урт болгох','Олон газар нөөцлөх нь алдагдлаас сэргийлнэ.'],
+['“Үнэгүй татдаг (freeware) програм бүр нээлттэй эх” гэсэн дүгнэлт:','Буруу: freeware үнэгүй ч эх код нь хаалттай байж болно','Зөв: үнэгүй бол бүгд нээлттэй','Зөв: freeware ба open source нэг ойлголт','Буруу: freeware бүгд төлбөртэй','Үнэгүй байх ба эх код нээлттэй байх нь өөр ойлголт.'],
+['Сурагч 3 эх сурвалжаас мэдээлэл авч, хүснэгт, график хийж, дүгнэлт бичсэн ч эх сурвалжаа заагаагүй. Ямар алдаа вэ?','Эх сурвалжийг ишлээгүй (ёс зүйн алдаа)','Мэдээлэл цуглуулаагүй','Боловсруулаагүй','Танилцуулаагүй','Бусдын мэдээллийг ашиглахдаа заавал ишлэнэ.']]]},
+
+{id:'d2',tag:'Хичээл 4 ба 5',title:'Мультимедиа элементүүд, аудио ба видео боловсруулалт',short:'Мультимедиа',bp:'Блюпринт 3',
+goal:'Мультимедиагийн элементүүд, хөдөлгөөнт зургийг тайлбарлаж, аудио файл засварлан, богино видео эвлүүлнэ.',
+theory:[
+['Мультимедиа гэж юу вэ?','<p>Текст, зураг, <b>аудио</b>, <b>видео</b>, <b>хөдөлгөөнт зураг</b> гэсэн элементүүдийг хослуулан мэдээлэл дамжуулах технологи. Ихэвчлэн <span class="key">интерактив</span> байдаг.</p><p>Хэрэглээ: цахим хичээл, зар сурталчилгаа, тоглоом, вэб, музей, мэдээ.</p>'],
+['Хөдөлгөөнт зураг (анимаци)','<p>Дараалсан кадруудыг хурдан солиход хөдөлгөөн мэт харагдана.</p><ul><li><b>fps</b>: секундэд солигдох кадрын тоо (кино 24 fps). Кадрын тоо = fps × секунд</li><li>Төрөл: 2D, 3D, stop-motion, GIF</li><li>Програм: Pencil2D, Blender, Adobe Animate</li></ul>'],
+['Аудио формат','<ul><li><b>WAV</b>: шахаагүй, өндөр чанартай, том хэмжээтэй</li><li><b>MP3</b>: шахсан, жижиг хэмжээтэй, түгээхэд тохиромжтой</li><li>OGG, FLAC бас түгээмэл</li></ul><p>Хэт чанга бичвэл дуу “хагарна” (clipping). Бичлэгийн түвшинг тохируул.</p>'],
+['Audacity-д аудио засварлах','<ul><li><b>Импорт</b>: File → Import → Audio</li><li><b>Тайрах</b>: хэсгийг сонгоод Delete/Cut</li><li><b>Fade In / Fade Out</b>: аажмаар чангарах, намсах</li><li><b>Noise Reduction</b>: арын шуугиан багасгах</li><li><b>Amplify / Normalize</b>: дууны түвшин тэгшлэх</li><li><b>Export</b>: MP3 эсвэл WAV болгох</li></ul>'],
+['Видео боловсруулалт','<p>Нягтрал: 1280×720 (HD), <b>1920×1080 (Full HD)</b>, 3840×2160 (4K). Формат: MP4, MOV, AVI, MKV.</p><p>Програм: Shotcut, OpenShot, DaVinci Resolve, Clipchamp.</p><p>Алхам: <span class="key">импорт</span> → timeline-д байрлуулах → тайрах (split) → шилжилт (transition) → текст, эффект → аудио → <span class="key">экспорт</span>.</p>'],
+['Мультимедиа ба зохиогчийн эрх','<p>Бусдын дууг видеондоо зөвшөөрөлгүй ашиглавал сайт дуугүй болгох, устгах эрсдэлтэй. CC0 болон үнэгүй хөгжмийн сангаас (YouTube Audio Library г.м.) сонго.</p>']],
+act:{p:'Файлын форматыг төрлөөр нь ангил.',b:['Аудио','Видео'],i:[['MP3',0],['MP4',1],['WAV',0],['AVI',1],['OGG',0],['MOV',1],['FLAC',0],['MKV',1]]},
+prac:{t:'Практик: аудио + богино видео',d:'Өөрийгөө 20 секунд танилцуулсан бичлэг хийж Audacity-д засварлаад, 30–60 секундын видеонд оруул. Шалгах хуудасны 4 шалгуурын 3-ыг хангавал амжилттай.',s:['Audacity-д бичлэгийн эхний чимээгүй хэсгийг тайрав','Fade In ба Fade Out хийв','Noise Reduction эсвэл Normalize хэрэглэв','MP3 болгон экспортлов','Видеонд 3 клип, 2 шилжилт оруулав','Гарчиг (title) текст нэмэв','Аудиогоо видеотой тааруулав','MP4, 1280×720 эсвэл түүнээс дээш нягтралаар экспортлов']},
+tests:[
+[['Мультимедиагийн элементэд аль нь хамаарахгүй вэ?','Принтер','Аудио','Видео','Хөдөлгөөнт зураг','Принтер бол гаргах төхөөрөмж, мультимедиагийн элемент биш.'],
+['Шахсан, хэмжээ багатай аудио формат аль нь вэ?','MP3','WAV','MP4','DOCX','MP3 шахсан тул жижиг хэмжээтэй.'],
+['Audacity ямар програм вэ?','Аудио засварлах','Видео засварлах','Хүснэгт боловсруулах','Өгөгдлийн сан','Audacity бол нээлттэй эхийн аудио засварлагч.'],
+['Аль нь видео засварлах програм вэ?','Shotcut','Audacity','MS Access','Notepad','Shotcut нээлттэй эхийн видео засварлагч.'],
+['Секундэд солигдох кадрын тоог юу гэдэг вэ?','fps (кадрын давтамж)','Нягтрал','Формат','Дууны түвшин','fps = frames per second.']],
+[['Audacity-д дууг аажмаар чангаруулж эхлүүлэх эффект аль нь вэ?','Fade In','Fade Out','Noise Reduction','Reverse','Fade In аажим чангарна, Fade Out аажим намсна.'],
+['Бичлэгийн арын шуугианыг багасгах эффект аль нь вэ?','Noise Reduction','Amplify','Change Speed','Echo','Noise Reduction шуугианы дээжээр шүүнэ.'],
+['Видео засварын зөв дараалал аль нь вэ?','Импорт → timeline → тайрах, шилжилт → текст, аудио → экспорт','Экспорт → импорт → тайрах → текст','Текст → экспорт → импорт → шилжилт','Шилжилт → экспорт → тайрах → импорт','Материалаа оруулж засаад, хамгийн сүүлд экспортлоно.'],
+['Full HD нягтрал аль нь вэ?','1920×1080','1280×720','640×480','3840×2160','1280×720 нь HD, 3840×2160 нь 4K.'],
+['Хоёр клипний хооронд зөөлөн солигдох эффектийг юу гэх вэ?','Шилжилт (transition)','Тайрах (split)','Экспорт','Импорт','Transition клипүүдийг зөөлөн холбоно.']],
+[['Видеондоо алдартай дууг зөвшөөрөлгүй ашигласан тул сайт дуугүй болгожээ. Шалтгаан ба шийдэл?','Зохиогчийн эрхийн зөрчил; CC0 эсвэл үнэгүй сангийн хөгжим сонгох','Видео хэт урт байсан; богиносгох','MP4 формат буруу; AVI болгох','Интернэт удаан байсан; дахин оруулах','Зөвшөөрөлгүй хөгжим нь зохиогчийн эрхийн зөрчил.'],
+['2 минутын WAV бичлэгийг имэйлээр явуулахад хэт том байна. Зөв шийдэл?','MP3 болгон экспортлох','Нягтралыг 720p болгох','Fade Out хийх','Файлын нэрийг богиносгох','MP3 шахалт хэмжээг хэд дахин багасгана.'],
+['Хөдөлгөөнт зураг тасалдсан, гацсан мэт харагдаж байна. Хамгийн магадлалтай шалтгаан?','Кадрын давтамж (fps) хэт бага','Өнгө хэт олон','Файлын нэр урт','Аудио байхгүй','Кадр цөөн бол хөдөлгөөн жигд бус харагдана.'],
+['Бичлэгийн эхэнд 5 секунд чимээгүй хэсэг байна. Audacity-д юу хийх вэ?','Тэр хэсгийг сонгоод устгах (Delete)','Amplify хийх','Fade In хийх','Бүх бичлэгийг давхардуулах','Хэрэггүй хэсгийг сонгож тайрна.'],
+['Экспортолсон видеонд дуу дүрснээсээ хоцорч байна. Эхлээд юуг шалгах вэ?','Timeline дээрх аудио, видео замын байрлалыг','Мониторын тод байдлыг','Файлын нэрийг','Компьютерийн цагийг','Аудио зам шилжсэн бол дуу дүрс таарахгүй.']]]},
+
+{id:'d3',tag:'Хичээл 6 ба 7',title:'Өгөгдлийн сангийн суурь ойлголт, хүснэгт ба загварчлал',short:'Өгөгдлийн сан',bp:'Блюпринт 4',
+goal:'Талбар, бичлэг, түлхүүр талбарыг ялган таньж, MS Access дээр өгөгдлийн сан төлөвлөн хүснэгт үүсгэж, холбоно.',
+theory:[
+['Мэдээллийн систем ба өгөгдлийн сан','<p><b>Мэдээллийн систем</b>: өгөгдөл цуглуулах, хадгалах, боловсруулах, түгээх систем (сургуулийн бүртгэл, номын сан).</p><p><b>Өгөгдлийн сан</b>: зохион байгуулалттай, хоорондоо холбоотой өгөгдлийн цуглуулга. <b>ӨСУС (DBMS)</b>: MS Access, LibreOffice Base, MySQL.</p>'],
+['Хүснэгт, талбар, бичлэг','<p><span class="key">Талбар</span> = багана (нэг төрлийн мэдээлэл). <span class="key">Бичлэг</span> = мөр (нэг объектын бүх мэдээлэл).</p><div class="scroll"><table class="demo"><tr><th>Код</th><th>Нэр</th><th>Анги</th></tr><tr><td class="f">S01</td><td>Сараа</td><td>11а</td></tr><tr class="r"><td class="f">S02</td><td>Тэмүүлэн</td><td>11б</td></tr><tr><td class="f">S03</td><td>Ану</td><td>11а</td></tr></table></div><p class="muted">Цэнхэр: “Код” талбар. Шар: нэг бичлэг.</p>'],
+['Талбарын төрөл','<ul><li><b>Short Text</b>: нэр, утасны дугаар (0-ээр эхэлж болно)</li><li><b>Number</b>: тооцоолох тоо (нас, оноо)</li><li><b>Date/Time</b>: огноо</li><li><b>Currency</b>: мөнгөн дүн</li><li><b>Yes/No</b>: тийм/үгүй</li><li><b>AutoNumber</b>: автоматаар өсөх дугаар</li></ul>'],
+['Түлхүүр ба холбоо','<p><b>Primary key</b>: давтагдахгүй, бичлэг бүрийг ялгах талбар (Сурагчийн код, ISBN).</p><p><b>Foreign key</b>: өөр хүснэгтийн primary key-г заасан талбар. Хүснэгтүүдийг холбоно.</p><p>Холбоо: нэг уншигч олон ном зээлнэ → <span class="key">нэг-олон (1:N)</span>.</p>'],
+['Access-ийн объектууд','<ul><li><b>Table</b>: өгөгдөл хадгална</li><li><b>Query</b>: нөхцөлөөр шүүж, хайна</li><li><b>Form</b>: өгөгдөл оруулах, харах маягт</li><li><b>Report</b>: хэвлэх тайлан</li></ul><p><b>Design View</b>-д талбар, төрлийг тохируулж, <b>Datasheet View</b>-д өгөгдөл оруулна.</p>'],
+['Өгөгдлийн санг төлөвлөх алхам','<p>Зорилго → хэрэгтэй өгөгдөл → хүснэгтэд хуваах → талбар, төрөл → primary key → холбоо → өгөгдөл оруулах.</p><p>Бүх мэдээллийг нэг хүснэгтэд давтан бичвэл давхардал, алдаа ихэснэ.</p>']],
+act:{p:'Аль талбар Primary key болох боломжтой вэ?',b:['Боломжтой','Боломжгүй'],i:[['Сурагчийн код',0],['Овог',1],['Номын ISBN',0],['Төрсөн огноо',1],['Захиалгын дугаар',0],['Анги',1],['Регистрийн дугаар',0],['Хүйс',1]]},
+prac:{t:'Практик: “Номын сан” өгөгдлийн сан',d:'MS Access (эсвэл LibreOffice Base) дээр сургуулийн номын сангийн жижиг өгөгдлийн сан үүсгэ.',s:['“Номын сан” нэртэй шинэ өгөгдлийн сан үүсгэв','“Ном” хүснэгт: Номын_код (AutoNumber, PK), Нэр, Зохиогч, Он (Number), Үнэ (Currency)','“Уншигч” хүснэгт: Уншигчийн_код (PK), Нэр, Анги, Утас (Short Text)','“Зээл” хүснэгт: Зээлийн_код (PK), Номын_код, Уншигчийн_код, Огноо (Date/Time)','Relationships цонхонд хүснэгтүүдийг 1:N холбов','Хүснэгт бүрт 5-аас доошгүй бичлэг оруулав','11а ангийн уншигчдыг харуулах Query үүсгэв']},
+tests:[
+[['Хүснэгтийн босоо баганыг юу гэх вэ?','Талбар (field)','Бичлэг (record)','Тайлан','Маягт','Багана = талбар, мөр = бичлэг.'],
+['Нэг объектын бүх мэдээллийг агуулсан мөрийг юу гэх вэ?','Бичлэг (record)','Талбар','Түлхүүр','Query','Нэг сурагчийн бүх мэдээлэл = нэг бичлэг.'],
+['Аль нь өгөгдлийн сан удирдах систем (ӨСУС) вэ?','MS Access','MS Paint','Audacity','Shotcut','Access бол ӨСУС.'],
+['Давтагдахгүй, бичлэг бүрийг ялгах талбарыг юу гэх вэ?','Түлхүүр талбар (Primary key)','Энгийн талбар','Тайлбар талбар','Огноо талбар','Primary key давтагдахгүй, хоосон байж болохгүй.'],
+['Төрсөн огноог ямар төрлөөр хадгалах вэ?','Date/Time','Short Text','Currency','Yes/No','Огноог Date/Time-аар хадгалбал эрэмбэлж, тооцоолж болно.']],
+[['Access-д өгөгдлийг нөхцөлөөр шүүж хайх объект аль нь вэ?','Query (асуулга)','Report','Form','Table','Query нөхцөлөөр шүүнэ.'],
+['Хэвлэхэд зориулсан гаралтын объект аль нь вэ?','Report (тайлан)','Query','Table','Form','Report өгөгдлийг хэвлэх загвараар харуулна.'],
+['Талбарын нэр, төрлийг тохируулах харагдац аль нь вэ?','Design View','Datasheet View','Print Preview','Slide Show','Design View-д бүтцийг, Datasheet View-д өгөгдлийг засна.'],
+['Номын үнийг хадгалах тохиромжтой төрөл аль нь вэ?','Currency','Short Text','Yes/No','Date/Time','Мөнгөн дүнд Currency.'],
+['“Сурагч” хүснэгтэд аль нь Primary key-д тохиромжтой вэ?','Сурагчийн код','Нэр','Анги','Хүйс','Нэр, анги, хүйс давтагдана.']],
+[['Хоёр сурагч ижил нэртэй тул бичлэг холилдсон. Шийдэл?','Давтагдахгүй “Сурагчийн_код” талбарыг Primary key болгох','Нэрийг том үсгээр бичих','Нэг сурагчийг устгах','Хүснэгтийг хоёр хуваах','Давтагдахгүй түлхүүр бичлэгийг ялгана.'],
+['Нэг уншигч олон ном зээлдэг. “Уншигч” ба “Зээл” хүснэгтийн холбоо?','Нэг-олон (1:N)','Нэг-нэг (1:1)','Холбоо шаардлагагүй','Зөвхөн нэг хүснэгт хангалттай','Нэг уншигчид олон зээлийн бичлэг ногдоно.'],
+['“Утас” талбарыг Number төрлөөр үүсгэсэн тул 0-ээр эхэлсэн дугаар алдагдлаа. Зөв шийдэл?','Short Text болгох','Currency болгох','Yes/No болгох','Date/Time болгох','Утасны дугаараар тооцоо хийхгүй тул текстээр хадгална.'],
+['Сурагч, ном, зээлийн бүх мэдээллийг нэг хүснэгтэд давтан бичжээ. Сул тал?','Давхардал ихсэж, алдаа гарах эрсдэлтэй','Хурд нэмэгдэнэ','Илүү аюулгүй болно','Сул талгүй','Тусдаа хүснэгт ба холбоо нь давхардлыг багасгана.'],
+['“Зээл” хүснэгтийн “Уншигчийн_код” талбар ямар үүрэгтэй вэ?','Гадаад түлхүүр: “Уншигч” хүснэгттэй холбоно','Тухайн хүснэгтийн Primary key','Тайлбар талбар','Тооцоолох талбар','Foreign key нь өөр хүснэгтийн түлхүүрийг заана.']]]},
+
+{id:'d4',tag:'Хичээл 8',title:'Нэгдсэн давтлага ба ахицын үнэлгээ',short:'Нэгдсэн давтлага',bp:'Блюпринт 1–4',
+goal:'Блюпринтийн 4 агуулгыг бүрэн хамарсан давтлага хийж, гарааны үнэлгээтэй ижил хүрээтэй, өөр даалгавартай ахицын сорилыг бие даан гүйцэтгэнэ.',
+theory:[
+['1. МХХТ-ийн ёс зүй, аюулгүй байдал','<ul><li>Зохиогчийн эрх бүтээсэн мөчөөс үүснэ, ишлэл заавал</li><li>Нээлттэй эх ≠ freeware</li><li>Хүчтэй нууц үг, 2 шатлалт баталгаажуулалт, фишингээс болгоомжлох</li></ul>'],
+['2. Мэдээллийн нэгдсэн боловсруулалт','<ul><li>Зорилго → цуглуулах → ангилах → боловсруулах → танилцуулах → хадгалах</li><li>Төлөвлөгөө: зорилго, эх сурвалж, хэрэгсэл, хугацаа</li><li>3-2-1 нөөцлөлт</li></ul>'],
+['3. Мультимедиа','<ul><li>Кадрын тоо = fps × секунд</li><li>WAV том, MP3 жижиг; видео нь MP4</li><li>Audacity: Cut, Fade, Noise Reduction, Export</li><li>Видео: импорт → засвар → экспорт</li></ul>'],
+['4. Өгөгдлийн сан','<ul><li>Талбар = багана, бичлэг = мөр</li><li>Primary key давтагдахгүй, Foreign key холбоно</li><li>Table, Query, Form, Report</li></ul>'],
+['Сорил өгөх зөвлөмж','<ul><li>Асуултыг бүтэн уншиж, түлхүүр үгийг (“хамгийн”, “аль нь биш”) тэмдэглэ</li><li>Илт буруу хариултуудыг эхлээд хас</li><li>Алдсан асуултынхаа тайлбарыг уншаад дахин оролд</li></ul>']],
+act:{p:'Нэр томьёо бүрийг аль сэдэвт хамаарахаар ангил.',b:['Ёс зүй','Мэдээлэл','Мультимедиа','Өгөгдлийн сан'],i:[['Фишинг',0],['3-2-1 нөөцлөлт',1],['fps',2],['Primary key',3],['Creative Commons',0],['Багц мэдээлэл',1],['Fade Out',2],['Query',3]]},
+prac:{t:'Өөрийгөө үнэлэх хуудас',d:'Гарааны үнэлгээтэй харьцуулахад одоо юуг чаддаг болсноо тэмдэглэ. Чадахгүй хэвээр байгаа зүйлээ багшдаа хэл.',s:['Нээлттэй, хаалттай эхийн лицензийг жишээгээр тайлбарлаж чадна','Зохиогчийн эрхийн зөрчлийг кейсээс олж чадна','Багц мэдээллийн төлөвлөгөө гаргаж чадна','Audacity-д аудио тайрч, эффект өгч, экспортолж чадна','Богино видео эвлүүлж экспортолж чадна','Access-д хүснэгт үүсгэж, Primary key тавьж чадна','Хүснэгтүүдийг холбож, Query хийж чадна']},
+tests:[
+[['Нээлттэй эхийн аудио засварлах програм аль нь вэ?','Audacity','Microsoft Word','Windows','MS Access','Audacity нээлттэй эх, аудио засварлагч.'],
+['Өгөгдлийн сангийн хүснэгтийн мөрийг юу гэх вэ?','Бичлэг','Талбар','Query','Кадр','Мөр = бичлэг.'],
+['MP4 юуны формат вэ?','Видео','Аудио','Текст','Өгөгдлийн сан','MP4 бол түгээмэл видео формат.'],
+['Зохиогчийн эрх юуг хамгаалдаг вэ?','Оюуны бүтээл (зохиол, дуу, програм)','Компьютерийн тоног төхөөрөмж','Цахилгаан','Интернэтийн хурд','Зохиогчийн эрх оюуны бүтээлийг хамгаална.'],
+['Аль нь үүлэн хадгалалт вэ?','Google Drive','Флаш санах ой','Хатуу диск','CD','Үүлэн сан интернэтээр хадгална.']],
+[['Аль хослол зөв вэ?','LibreOffice — нээлттэй эх','Windows — нээлттэй эх','Linux — хаалттай эх','Audacity — хаалттай эх','LibreOffice нээлттэй, Windows хаалттай.'],
+['Файлын хэмжээг багасгахын тулд аудиог ямар форматаар экспортлох вэ?','MP3','WAV','AVI','ACCDB','MP3 шахсан формат.'],
+['Access-д зөвхөн 11а ангийн сурагчдыг харуулах арга?','Query-д “Анги” талбарт “11а” нөхцөл тавих','Report-ыг устгах','Хүснэгтийг шинээр үүсгэх','Form-ыг хэвлэх','Query нөхцөлөөр шүүнэ.'],
+['Багц мэдээлэл боловсруулахын эхний алхам?','Зорилгоо тодорхойлох','Танилцуулга хийх','Хадгалах','График зурах','Зорилгогүй бол юу цуглуулахаа мэдэхгүй.'],
+['Видеонд гарчиг нэмэх нь аль алхамд хамаарах вэ?','Текст, эффект нэмэх','Импорт','Экспорт','Нөөцлөх','Гарчиг бол засварын үеийн текст элемент.']],
+[['“Дэлгэцийн цаг” судалгааны төслийн хамгийн оновчтой арга аль нь вэ?','Өгөгдлийг хүснэгт/өгөгдлийн санд хадгалж, график ба богино видеогоор танилцуулж, эх сурвалж заах','Цаасан дээр бичээд хаях','Зөвхөн амаар ярих','Найзуудын зургийг зөвшөөрөлгүй оруулах','Боловсруулалт, мультимедиа, ёс зүйг хослуулна.'],
+['Сургуулийн сайтад сурагчдын утасны дугаарыг нийтэлье гэв. Гол асуудал?','Хувийн мэдээллийн нууцлал зөрчигдөнө','Сайт удаашрана','Формат таарахгүй','Асуудалгүй','Утасны дугаар бол хувийн мэдээлэл.'],
+['Primary key-гүй хүснэгтэд ямар асуудал гарч болох вэ?','Давхардсан бичлэг үүсч, холбоо тогтооход хэцүү','Хүснэгт өнгөгүй болно','Хэвлэх боломжгүй','Нууц үг шаардана','Түлхүүргүй бол бичлэгийг ялгах аргагүй.'],
+['12 fps-ээр 3 секунд үргэлжлэх анимацид хэдэн кадр хэрэгтэй вэ?','36','15','4','12','12 × 3 = 36 кадр.'],
+['Audacity-д дуу хэт чанга бичигдэж “хагарсан” (clipping). Хамгийн зөв арга?','Бичлэгийн түвшинг багасгаж дахин бичих','Fade In хийх','MP3 болгох','Хурдыг нэмэх','Хагарсан долгионыг бүрэн засах боломжгүй, дахин бичнэ.']]]},
+
+{id:'d5',tag:'Бататгал',title:'Бататгал: түгээмэл алдаа, нэр томьёо, нэгдсэн төсөл',short:'Бататгал',bp:'Бүх сэдэв',
+goal:'Түгээмэл алдаагаа засаж, гол нэр томьёогоо бататгаад, бүх сэдвийг хослуулсан жижиг төсөл гүйцэтгэнэ.',
+theory:[
+['Түгээмэл алдаа → зөв ойлголт','<ul><li>“Үнэгүй бол нээлттэй эх” → <b>Үгүй</b>, freeware-ийн код хаалттай байж болно</li><li>“Интернэтэд байгаа зураг хүн бүрийнх” → <b>Үгүй</b>, зохиогчийн эрх хамгаалагдана</li><li>“WAV, MP3 адилхан” → <b>Үгүй</b>, WAV шахаагүй, MP3 шахсан</li><li>“Утасны дугаар = Number” → <b>Үгүй</b>, Short Text</li><li>“Нэр Primary key болно” → <b>Үгүй</b>, нэр давтагдана</li></ul>'],
+['Тооцоо сануулга','<p>Кадрын тоо = fps × секунд. Жишээ: 24 fps × 4 сек = <span class="key">96 кадр</span>.</p><p>Нягтрал өндөр байх тусам дүрс тод, файл том.</p>']],
+cards:[['Фишинг','Хуурамч имэйл, сайтаар нууц үг, мэдээлэл залилах'],['Зохиогчийн эрх','Бүтээгчийн хуулбарлах, түгээх эрх; бүтээсэн мөчөөс үүснэ'],['Нээлттэй эх','Эх кодыг үзэх, өөрчлөх, түгээх эрхтэй програм'],['CC0','Зохиогч эрхээсээ татгалзсан, чөлөөтэй ашиглах бүтээл'],['Багц мэдээлэл','Олон эх сурвалжийг нэг зорилгод нэгтгэсэн мэдээлэл'],['3-2-1','3 хуулбар, 2 төрлийн төхөөрөмж, 1 нь өөр газар'],['fps','Секундэд солигдох кадрын тоо'],['Transition','Клип хоорондын зөөлөн шилжилт'],['Талбар','Хүснэгтийн багана'],['Бичлэг','Хүснэгтийн мөр'],['Primary key','Бичлэгийг ялгах давтагдахгүй талбар'],['Query','Нөхцөлөөр шүүх асуулга']],
+act:{p:'Өгүүлбэр зөв үү, буруу юу?',b:['Зөв','Буруу'],i:[['MP3 бол шахсан аудио формат',0],['Freeware бүгд нээлттэй эх',1],['Нэг уншигч олон ном зээлэх нь 1:N холбоо',0],['Интернэтийн зургийг ишлэлгүй ашиглаж болно',1],['Report нь хэвлэх тайлан',0],['Утасны дугаарыг Number-ээр хадгална',1],['Багц мэдээлэл зорилгоос эхэлнэ',0],['Fade Out дууг аажим чангаруулна',1]]},
+prac:{t:'Нэгдсэн мини төсөл: “Ангийн номын сан”',d:'Бүх сэдвийг хослуулж, ангийнхаа номын санг сурталчилсан жижиг төсөл хий.',s:['Төслийн зорилго, хугацаа, хэрэгслийг төлөвлөв','Access-д 2 хүснэгт (Ном, Уншигч) үүсгэж холбов','5 номын мэдээлэл оруулав','30 секундын сурталчилгааны видео хийв','Видеонд CC0/үнэгүй хөгжим ашиглаж, эх сурвалжийг заав','Файлуудаа 3-2-1 дүрмээр хадгалав']},
+tests:[
+[['CC0 лицензтэй зургийг яаж ашиглах вэ?','Зөвшөөрөлгүйгээр чөлөөтэй ашиглаж болно','Огт ашиглаж болохгүй','Зөвхөн худалдаж авна','Зөвхөн хэвлэж болно','CC0 = зохиогч бүх эрхээсээ татгалзсан.'],
+['Shareware гэж юу вэ?','Тодорхой хугацаанд туршиж, дараа нь төлдөг програм','Үргэлж үнэгүй, нээлттэй эх','Хулгайн програм','Вирус','Shareware туршилтын хугацаатай.'],
+['WAV формат юу вэ?','Шахаагүй, өндөр чанартай аудио','Видео','Шахсан жижиг аудио','Зураг','WAV шахаагүй тул том.'],
+['Access-ийн Form юунд зориулагдсан вэ?','Өгөгдөл тав тухтай оруулах, харах','Хэвлэх тайлан','Нөхцөлөөр шүүх','Хүснэгт устгах','Form = маягт.'],
+['2 шатлалт баталгаажуулалт гэж юу вэ?','Нууц үгээс гадна утсанд ирэх код гэх мэт нэмэлт шалгалт','Хоёр нууц үгтэй байх','Хоёр компьютер ашиглах','Хоёр удаа нэвтрэх','Нууц үг алдагдсан ч нэмэлт хамгаалалт үлдэнэ.']],
+[['Олон хүн нэг файл дээр хамтран ажиллах хадгалалт аль нь вэ?','Үүлэн хадгалалт (хуваалцах)','Флаш санах ой','Ширээний гадаргуу','CD','Үүлэн санд нэг файлыг олон хүн засна.'],
+['24 fps, 4 секундын анимацид хэдэн кадр хэрэгтэй вэ?','96','28','6','48','24 × 4 = 96.'],
+['Википедиагийн текстийг илтгэлдээ ашиглахдаа юу хийх вэ?','Ишлэл тэмдэглэж, эх сурвалжаа заах','Өөрийн нэрээр тавих','Фонтыг нь солих','Хэсэгчлэн хуулбал болно','Ишлэл бол эрдэм шинжилгээний ёс зүй.'],
+['Сошиалд видео нийтлэхэд түгээмэл формат аль нь вэ?','MP4','WAV','ACCDB','TXT','MP4 бараг бүх платформд тохирно.'],
+['“Нас”-ыг эрэмбэлэх, дундаж бодох бол ямар төрөл тохиромжтой вэ?','Number','Short Text','Yes/No','Currency','Тоон утгаар тооцоо хийнэ.']],
+[['Имэйл: “Таны аккаунт хаагдана, энэ линкээр нууц үгээ оруул”. Зөв үйлдэл?','Линк дээр дарахгүй, илгээгчийг шалгаж, багш/админд мэдэгдэх','Нууц үгээ оруулах','Найзууддаа дамжуулах','Хариу бичиж нууц үгээ илгээх','Энэ нь фишингийн шинж.'],
+['Төслийн файлыг хамгийн найдвартай хадгалах арга?','Компьютер + гадаад диск + үүлэн сан (3-2-1)','Зөвхөн нэг флаш','Зөвхөн имэйлийн ноорог','Зөвхөн ширээний гадаргуу','Олон газар, олон төрлийн төхөөрөмж.'],
+['1920×1080 бичлэгийг 640×480-аар экспортлов. Үр дүн?','Дүрс бүдгэрч, чанар буурна','Чанар сайжирна','Дуу алга болно','Өөрчлөлтгүй','Нягтрал буурвал нарийн ширийн зүйл алдагдана.'],
+['Нээлттэй эхийн програмын кодыг өөрчилж түгээхэд юуг дагах вэ?','Тухайн програмын лицензийн нөхцөлийг (жишээ нь GPL)','Ямар ч нөхцөл байхгүй','Зохиогчийн нэрийг устгах','Нэрийг нь нууцлах','Нээлттэй эх ч гэсэн лицензийн нөхцөлтэй.'],
+['Сурагч “Хүйс” талбарыг Primary key болгожээ. Юу болох вэ?','Утга давтагдах тул бичлэг оруулахад алдаа гарна','Хүснэгт илүү хурдан болно','Асуудалгүй','Тайлан гоё болно','Primary key давтагдах ёсгүй.']]]}
+];
+
+/* ============ ХАДГАЛАЛТ ============ */
+const LK='mt11_elesson_v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={cur:null,students:{},imp:{}};
+try{const x=JSON.parse(localStorage.getItem(LK)||'null');if(x&&x.students)store=Object.assign(store,x)}catch(e){}
+const persist=()=>{try{localStorage.setItem(LK,JSON.stringify(store))}catch(e){}};
+const keyOf=(n,c)=>(c.trim()+'|'+n.trim()).toLowerCase().replace(/\s+/g,' ');
+const cur=()=>store.cur&&store.students[store.cur];
+
+function mergeR(a={},b={}){const o={...a};for(const k in b){const x=o[k],y=b[k];if(!x){o[k]=y;continue}
+o[k]={best:Math.max(x.best||0,y.best||0),tries:Math.max(x.tries||0,y.tries||0),at:Math.max(x.at||0,y.at||0),last:(x.at||0)>=(y.at||0)?x.last:y.last,hist:((x.hist||[]).length>=(y.hist||[]).length?x.hist:y.hist)}}return o}
+function mergeS(a,b){if(!a)return b;if(!b)return a;return{n:a.n||b.n,c:a.c||b.c,r:mergeR(a.r,b.r),p:{...(b.p||{}),...(a.p||{})},upd:Math.max(a.upd||0,b.upd||0)}}
+
+/* ---- Google Sheet руу илгээх ---- */
+const CFG=window.ELESSON_CONFIG||{};
+const URL_=String(CFG.SHEET_URL||'').trim();
+const online=/^https:\/\/script\.google(usercontent)?\.com\//.test(URL_);
+let syncMsg=online?'Үр дүн Google Sheet рүү илгээгдэнэ':'Энэ төхөөрөмжид хадгалж байна (Sheet холбоогүй)';
+const setSync=m=>{syncMsg=m;const e=document.getElementById('sync');if(e)e.textContent=m};
+let isOwner=false,teacherDocs=null;
+function outbox(){try{return JSON.parse(localStorage.getItem(LK+'_out')||'[]')}catch(e){return[]}}
+function setOutbox(a){try{localStorage.setItem(LK+'_out',JSON.stringify(a.slice(-300)))}catch(e){}}
+let sending=false;
+async function flushOut(){if(!online||sending)return;let q=outbox();if(!q.length)return;sending=true;
+ while(q.length){const row=q[0];
+  try{await fetch(URL_,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(row)});
+   q=outbox();q.shift();setOutbox(q);setSync('Үр дүн багшид илгээгдлээ ✓')}
+  catch(e){setSync('Интернэт алга. Холбогдмогц автоматаар илгээнэ ('+q.length+' хүлээгдэж байна)');break}}
+ sending=false}
+function sendRow(row){const s=cur();if(!s)return;const q=outbox();q.push({...row,name:s.n,cls:s.c,at:Date.now()});setOutbox(q);flushOut()}
+function queueSave(){persist()}
+addEventListener('online',flushOut);setTimeout(flushOut,800);setInterval(flushOut,60000);
+/* ---- үр дүн ---- */
+const rk=(d,l)=>d+'-'+l;
+function best(s,d,l){const r=s&&s.r&&s.r[rk(d,l)];return r?r.best:null}
+function unlocked(s,d,l){return l===0||(best(s,d,l-1)??-1)>=THR[l-1]}
+function passed(s,d,l){return (best(s,d,l)??-1)>=THR[l]}
+function dayDone(s,d){return [0,1,2].filter(l=>passed(s,d,l)).length}
+function stage(s){const all=DAYS.length;let l3=0,l2=0,l1=0;DAYS.forEach(D=>{const n=dayDone(s,D.id);if(n>=3)l3++;else if(n===2)l2++;else if(n===1)l1++});
+ if(l3>=4)return['Бие даан гүйцэтгэсэн','p'];if(l3+l2>=3)return['Бага дэмжлэгтэй гүйцэтгэсэн',''];if(l1+l2+l3>0)return['Чиглүүлэгтэй гүйцэтгэсэн',''];return['Хараахан гүйцэтгээгүй','f']}
+
+/* ============ ДЭЛГЭЦ ============ */
+const app=document.getElementById('app');
+let ui={tab:{},test:null};
+function navOn(r){document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r||(r.startsWith('day')&&a.dataset.r==='home')))
+ const s=cur();document.getElementById('who').textContent=s?(s.n+' · '+s.c):''}
+function route(){const h=(location.hash||'#home').slice(1);
+ if(!cur()&&h!=='teacher'){navOn('home');renderHome();askLogin();return}
+ navOn(h);
+ if(/^day[1-5]$/.test(h))renderDay(+h[3]-1);else if(h==='mine')renderMine();else if(h==='teacher')renderTeacher();else renderHome();}
+addEventListener('hashchange',()=>{ui.test=null;route();scrollTo(0,0)});
+
+function askLogin(){const d=document.getElementById('login');if(!d.open)try{d.showModal()}catch(e){d.setAttribute('open','')}}
+document.getElementById('loginF').addEventListener('submit',e=>{e.preventDefault();const n=lgN.value.trim(),c=lgC.value.trim();if(!n||!c)return;
+ const k=keyOf(n,c);store.students[k]=store.students[k]||{n,c,r:{},p:{},upd:Date.now()};store.cur=k;persist();document.getElementById('login').close();queueSave();sendRow({type:'login'});route()});
+
+function renderHome(){const s=cur();
+ app.innerHTML=`<section class="band hero"><div class="wrap">
+ <span class="tag">11-р анги · Мэдээллийн технологи</span>
+ <h1>5 буудалтай суралцах маршрут</h1>
+ <p style="max-width:62ch">Буудал бүрт онол уншиж, дасгал хийгээд 3 түвшний сорил өгнө. Түвшин бүрийг давахад дараагийнх нь нээгдэнэ. Гурван дөрвөлжин бүгд цэнхэр болбол тэр буудлыг бүрэн давсан гэсэн үг.</p>
+ <div class="route">${DAYS.map((D,i)=>{const n=dayDone(s,D.id);return`<a class="stop ${n===3?'done':''}" href="#day${i+1}"><div class="dot">${n===3?'★':i+1}</div><div class="t">${D.short}</div><div class="s">${D.tag}</div><div class="pips">${[0,1,2].map(l=>`<i class="pip ${passed(s,D.id,l)?'on':''}" title="${LVN[l]}"></i>`).join('')}</div></a>`}).join('')}</div>
+ </div></section>
+ <section class="band"><div class="wrap"><div class="grid">${DAYS.map((D,i)=>{const n=dayDone(s,D.id);return`<div class="card line"><span class="tag">${i+1}-р өдөр · ${D.tag}</span><h3>${D.title}</h3><p class="muted">${D.goal}</p><div class="bar" aria-label="ахиц"><b style="width:${n/3*100}%"></b></div><p class="muted" style="margin-top:6px">${n}/3 түвшин давсан</p><a class="btn pri" style="display:inline-block;text-decoration:none" href="#day${i+1}">${n?'Үргэлжлүүлэх':'Эхлэх'}</a></div>`}).join('')}</div>
+ <p class="sync" id="sync" style="margin-top:20px">${syncMsg}</p>
+ ${s?`<p class="muted">Та ${esc(s.n)} биш үү? <button class="btn" id="sw" style="min-height:36px;padding:4px 12px">Сурагч солих</button></p>`:''}
+ </div></section>`;
+ const sw=document.getElementById('sw');if(sw)sw.onclick=()=>{store.cur=null;persist();lgN.value='';lgC.value='';route()}}
+
+function renderDay(i){const D=DAYS[i],s=cur();const tab=ui.tab[D.id]||'th';
+ const tabs=[['th','📖 Онол'],['act','🧩 Дасгал'],['pr','🛠 Практик'],['ts','✅ Сорил']];
+ let body='';
+ if(tab==='th'){body=`<div class="theory">${D.theory.map((t,j)=>`<div class="card"><h3><span class="n">${j+1}</span>${t[0]}</h3>${t[1]}</div>`).join('')}</div>`+
+  (D.cards?`<h2 style="margin-top:28px">Нэр томьёоны карт</h2><p class="muted">Картыг дарж тайлбарыг нь хар.</p><div class="flash">${D.cards.map((c,j)=>`<button class="fc" data-fc="${j}">${c[0]}</button>`).join('')}</div>`:'')+
+  `<p style="margin-top:20px"><button class="btn pri" data-go="act">Дасгал руу →</button></p>`}
+ if(tab==='act'){body=`<div class="card line"><h3>${D.act.p}</h3><div id="items">${D.act.i.map((it,j)=>`<div class="item" data-i="${j}"><span>${it[0]}</span>${D.act.b.map((b,k)=>`<button data-b="${k}">${b}</button>`).join('')}</div>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="chkAct">Шалгах</button><span id="actRes" class="muted"></span></div></div>
+  <p style="margin-top:20px"><button class="btn" data-go="pr">Практик даалгавар →</button></p>`}
+ if(tab==='pr'){const p=(s.p&&s.p[D.id])||[];body=`<div class="card line"><span class="tag">Өөрийн ажлаа шалгах хуудас</span><h3>${D.prac.t}</h3><p>${D.prac.d}</p><div class="chk">${D.prac.s.map((t,j)=>`<label><input type="checkbox" data-p="${j}" ${p.includes(j)?'checked':''}><span>${t}</span></label>`).join('')}</div>
+  <p class="muted" style="margin-top:10px" id="prc">${p.length}/${D.prac.s.length} алхам хийгдсэн. Энэ нь багшид харагдана.</p></div>
+  <p style="margin-top:20px"><button class="btn pri" data-go="ts">Сорил руу →</button></p>`}
+ if(tab==='ts')body=ui.test&&ui.test.d===i?testHtml():levelsHtml(D,s);
+ app.innerHTML=`<section class="band hero"><div class="wrap"><a href="#home" class="muted">← Маршрут</a>
+ <p style="margin:12px 0 4px"><span class="tag">${i+1}-р өдөр · ${D.tag} · ${D.bp}</span></p><h1>${D.title}</h1><p style="max-width:70ch"><b>Зорилго:</b> ${D.goal}</p>
+ <div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-tab="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('')}</div></div></section>
+ <section class="band"><div class="wrap">${body}</div></section>`;
+ bindDay(i)}
+
+function levelsHtml(D,s){return`<h2>3 түвшний сорил</h2><p class="muted">1-р түвшин ${THR[0]}%, 2-р түвшин ${THR[1]}%, 3-р түвшин ${THR[2]}%-иас дээш авбал давна. Хэдэн ч удаа дахин өгч болно, хамгийн сайн оноо тооцогдоно.</p>
+ <div class="levels">${[0,1,2].map(l=>{const u=unlocked(s,D.id,l),b=best(s,D.id,l),r=s.r[rk(D.id,l)],ps=passed(s,D.id,l);
+ return`<div class="lv ${u?'':'lock'} ${ps?'pass':''}"><span class="tag">${u?(ps?'Давсан ✓':'Нээлттэй'):'🔒 Түгжээтэй'}</span><h3>${LVN[l]}</h3><p class="muted">${LVD[l]}</p>
+ <div class="big">${b==null?'–':b+'%'}</div><p class="muted">${r?`${r.tries} удаа оролдсон · босго ${THR[l]}%`:`5 асуулт · босго ${THR[l]}%`}</p>
+ ${u?`<button class="btn ${ps?'':'pri'}" data-start="${l}">${r?'Дахин өгөх':'Эхлэх'}</button>`:`<p class="muted">${LVN[l-1]}-г ${THR[l-1]}%-иас дээш давахад нээгдэнэ.</p>`}</div>`}).join('')}</div>`}
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startTest(i,l){const qs=shuffle(DAYS[i].tests[l]).map(q=>{const o=shuffle([0,1,2,3]);return{q:q[0],o:o.map(k=>q[k+1]),c:o.indexOf(0),e:q[5]}});
+ ui.test={d:i,l,qs,ans:Array(qs.length).fill(null),done:false};renderDay(i);scrollTo(0,0)}
+function testHtml(){const t=ui.test,D=DAYS[t.d];const L='АБВГ';
+ let h='';
+ if(t.done){const sc=t.qs.filter((q,j)=>t.ans[j]===q.c).length,pct=Math.round(sc/t.qs.length*100),ok=pct>=THR[t.l];
+  h+=`<div class="score ${ok?'':'fail'}"><div class="big">${pct}%</div><div><b>${sc}/${t.qs.length} зөв · ${LVN[t.l]}</b><br>${ok?(t.l<2?'Гайхалтай! Дараагийн түвшин нээгдлээ.':'Баяр хүргэе! Энэ өдрийн бүх түвшинг давлаа ★'):`Босго ${THR[t.l]}%. Тайлбарыг уншаад дахин оролдоорой, чи чадна!`}</div></div>
+  <div class="row" style="margin-bottom:18px">${ok&&t.l<2?`<button class="btn pri" data-start="${t.l+1}">${LVN[t.l+1]} эхлэх →</button>`:''}<button class="btn" data-start="${t.l}">Дахин өгөх</button><button class="btn" id="back">Түвшнүүд рүү</button></div><h3>Алдаагаа харах</h3>`}
+ else h+=`<p><button class="btn" id="back">← Буцах</button></p><h2>${LVN[t.l]}: ${D.short}</h2><p class="muted">${LVD[t.l]}. Бүх асуултад хариулаад “Илгээх” дар.</p>`;
+ h+=t.qs.map((q,j)=>`<div class="q"><div class="qt">${j+1}. ${q.q}</div>${q.o.map((o,k)=>{let c='';if(t.done){if(k===q.c)c='right';else if(t.ans[j]===k)c='wrong'}else if(t.ans[j]===k)c='sel';
+  return`<button class="opt ${c}" data-q="${j}" data-o="${k}" ${t.done?'disabled':''}><i>${L[k]}</i><span>${o}</span></button>`}).join('')}
+  ${t.done?`<div class="exp">${t.ans[j]===q.c?'✓ Зөв. ':'✗ Зөв хариулт: '+L[q.c]+'. '}${q.e}</div>`:''}</div>`).join('');
+ if(!t.done)h+=`<div class="row"><button class="btn pri" id="sub" ${t.ans.includes(null)?'disabled':''}>Илгээх</button><span class="muted" id="left">${t.ans.filter(a=>a===null).length} асуулт үлдсэн</span></div>`;
+ return h}
+
+function submitTest(){const t=ui.test,D=DAYS[t.d],s=cur();const sc=t.qs.filter((q,j)=>t.ans[j]===q.c).length,pct=Math.round(sc/t.qs.length*100);
+ const k=rk(D.id,t.l),o=s.r[k]||{best:0,tries:0,hist:[]};const now=Date.now();
+ s.r[k]={best:Math.max(o.best||0,pct),tries:(o.tries||0)+1,at:now,last:pct,hist:[...(o.hist||[]),[pct,now]].slice(-10)};s.upd=now;
+ t.done=true;queueSave();sendRow({type:'test',day:D.id,level:t.l+1,score:sc,total:t.qs.length,pct,passed:pct>=THR[t.l],tries:s.r[k].tries,best:s.r[k].best,wrong:t.qs.map((q,j)=>t.ans[j]===q.c?0:j+1).filter(Boolean).join(',')});renderDay(t.d);scrollTo(0,0)}
+
+function bindDay(i){const D=DAYS[i];
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ui.tab[D.id]=b.dataset.tab;ui.test=null;renderDay(i)});
+ app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ui.tab[D.id]=b.dataset.go;renderDay(i);scrollTo(0,0)});
+ app.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const c=D.cards[+b.dataset.fc];const o=b.classList.toggle('open');b.textContent=o?c[0]+': '+c[1]:c[0]});
+ app.querySelectorAll('.item button').forEach(b=>b.onclick=()=>{const it=b.parentNode;it.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');it.dataset.v=b.dataset.b;it.classList.remove('ok','no')});
+ const ca=document.getElementById('chkAct');if(ca)ca.onclick=()=>{let ok=0;app.querySelectorAll('.item').forEach(it=>{const r=D.act.i[+it.dataset.i][1];const good=it.dataset.v!==undefined&&+it.dataset.v===r;if(good)ok++;it.classList.toggle('ok',good);it.classList.toggle('no',!good)});
+  document.getElementById('actRes').textContent=`${ok}/${D.act.i.length} зөв${ok===D.act.i.length?' 🎉 Маш сайн!':'. Улаан тэмдэгтэйгээ дахин бод.'}`};
+ app.querySelectorAll('[data-p]').forEach(c=>c.onchange=()=>{const s=cur();s.p=s.p||{};const set=new Set(s.p[D.id]||[]);c.checked?set.add(+c.dataset.p):set.delete(+c.dataset.p);s.p[D.id]=[...set];s.upd=Date.now();
+  document.getElementById('prc').textContent=`${set.size}/${D.prac.s.length} алхам хийгдсэн. Энэ нь багшид харагдана.`;queueSave();clearTimeout(window._pt);window._pt=setTimeout(()=>sendRow({type:'practice',day:D.id,done:set.size,total:D.prac.s.length}),2500)});
+ app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startTest(i,+b.dataset.start));
+ const bk=document.getElementById('back');if(bk)bk.onclick=()=>{ui.test=null;renderDay(i)};
+ app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const t=ui.test;if(t.done)return;const q=+b.dataset.q;t.ans[q]=+b.dataset.o;
+  b.parentNode.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===b));const n=t.ans.filter(a=>a===null).length;
+  document.getElementById('left').textContent=n?n+' асуулт үлдсэн':'Бэлэн боллоо!';document.getElementById('sub').disabled=n>0});
+ const sb=document.getElementById('sub');if(sb)sb.onclick=submitTest}
+
+/* ---- сурагчийн үр дүн ---- */
+const code=s=>{const r={};for(const k in s.r)r[k]=[s.r[k].best,s.r[k].tries,s.r[k].at];const p={};for(const k in (s.p||{}))p[k]=s.p[k].length;
+ return 'MT1.'+btoa(unescape(encodeURIComponent(JSON.stringify({n:s.n,c:s.c,r,p}))))};
+function renderMine(){const s=cur();const[st,sc]=stage(s);
+ const tot=DAYS.reduce((a,D)=>a+dayDone(s,D.id),0);
+ app.innerHTML=`<section class="band hero"><div class="wrap"><span class="tag">Сурагчийн самбар</span><h1>${esc(s.n)}, чиний ахиц</h1>
+ <div class="tiles"><div class="tile"><b>${tot}/15</b><span>давсан түвшин</span></div><div class="tile"><b>${DAYS.filter(D=>dayDone(s,D.id)===3).length}/5</b><span>бүрэн давсан өдөр</span></div><div class="tile"><b style="font-size:20px;padding-top:8px">${st}</b><span>гүйцэтгэлийн түвшин</span></div></div></div></section>
+ <section class="band"><div class="wrap"><div class="scroll"><table class="stack"><thead><tr><th>Өдөр</th>${LVN.map(l=>`<th>${l}</th>`).join('')}<th>Практик</th></tr></thead><tbody>
+ ${DAYS.map((D,i)=>`<tr><td><a href="#day${i+1}"><b>${i+1}. ${D.short}</b></a></td>${[0,1,2].map(l=>{const r=s.r[rk(D.id,l)];return`<td>${r?`<span class="chip ${r.best>=THR[l]?'p':'f'}">${r.best}%</span> <span class="muted">${r.tries} оролдлого</span>`:(unlocked(s,D.id,l)?'<span class="muted">Өгөөгүй</span>':'🔒')}</td>`}).join('')}<td>${((s.p||{})[D.id]||[]).length}/${D.prac.s.length}</td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="card" style="margin-top:24px"><h3>Багшид илгээх код</h3><p class="muted">Интернэтгүй үед эсвэл үр дүн илгээгдээгүй гэж багш хэлбэл энэ кодыг хуулж багшдаа илгээ. Багш кодоор чиний үр дүнг харна.</p>
+ <textarea id="cd" readonly>${esc(code(s))}</textarea><p class="row" style="margin-top:8px"><button class="btn pri" id="cp">Код хуулах</button><span class="muted" id="cpm"></span></p></div>
+ <p class="sync" id="sync">${syncMsg}</p></div></section>`;
+ document.getElementById('cp').onclick=async()=>{const t=document.getElementById('cd');try{await navigator.clipboard.writeText(t.value);cpm.textContent='Хуулагдлаа!'}catch(e){t.select();cpm.textContent='Сонгогдлоо, Ctrl+C дар.'}}}
+
+/* ---- багшийн самбар ---- */
+let tOK=false,tF={c:'',q:''},tSel=null;
+let tKey='';
+async function loadSheet(key){const r=await fetch(URL_+(URL_.includes('?')?'&':'?')+'action=list&key='+encodeURIComponent(key));const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.error||'bad');return Array.isArray(j.rows)?j.rows:[]}
+function rowsToDocs(rows){const st={};const L=/^d[1-5]$/;
+ rows.forEach(x=>{if(!x||typeof x!=='object')return;const n=String(x.name||'').slice(0,40).trim(),c=String(x.cls||'').slice(0,10).trim();if(!n)return;const k=keyOf(n,c);
+  const S=st[k]=st[k]||{n,c,r:{},p:{},upd:0};const at=+new Date(x.time)||+x.at||0;S.upd=Math.max(S.upd,at);
+  if(x.type==='test'&&L.test(x.day)&&+x.level>=1&&+x.level<=3){const rk_=x.day+'-'+(+x.level-1),o=S.r[rk_]||{best:0,tries:0,at:0,last:0,hist:[]};const pct=+x.pct||0;
+   o.best=Math.max(o.best,pct);o.tries++;if(at>=o.at){o.at=at;o.last=pct}o.hist.push([pct,at]);o.hist.sort((a,b)=>a[1]-b[1]);o.hist=o.hist.slice(-10);S.r[rk_]=o}
+  if(x.type==='practice'&&L.test(x.day)){const d=Math.min(+x.done||0,10);if(!S.p['_'+x.day]||at>=S.p['_'+x.day]){S.p['_'+x.day]=at;S.p[x.day]=Array.from({length:d},(_,i)=>i)}}});
+ for(const k in st)for(const x in st[k].p)if(x[0]==='_')delete st[k].p[x];
+ return[{students:st}]}
+async function teacherLogin(key){pinE.textContent='Шалгаж байна…';
+ if(!online){if(key===String(CFG.LOCAL_PIN||'2026')){tOK=true;pin.close();route()}else pinE.textContent='Код буруу байна.';return}
+ try{const rows=await loadSheet(key);tKey=key;teacherDocs=rowsToDocs(rows);tOK=true;pin.close();route()}catch(e){pinE.textContent=e.message==='bad key'?'Код буруу байна.':'Sheet-тэй холбогдож чадсангүй. Интернэт ба тохиргоогоо шалгана уу.'}}
+document.getElementById('pinF').addEventListener('submit',e=>{e.preventDefault();teacherLogin(pinV.value)});
+document.getElementById('pinX').onclick=()=>{pin.close();location.hash='#home'};
+function allStudents(){const m={};const add=(k,s)=>{if(!s||typeof s!=='object')return;const r={};for(const x in (s.r||{})){const v=s.r[x];if(/^d[1-5]-[0-2]$/.test(x)&&v&&typeof v==='object')r[x]={best:+v.best||0,tries:+v.tries||0,at:+v.at||0,last:+v.last||0,hist:Array.isArray(v.hist)?v.hist.filter(Array.isArray).map(h=>[+h[0]||0,+h[1]||0]):[]}}const p={};for(const x in (s.p||{}))if(/^d[1-5]$/.test(x)&&Array.isArray(s.p[x]))p[x]=s.p[x].map(Number);m[k]=mergeS(m[k],{n:String(s.n||'').slice(0,40),c:String(s.c||'').slice(0,10),r,p,upd:+s.upd||0})};
+ (teacherDocs||[]).forEach(d=>{const st=d&&d.students;if(st&&typeof st==='object')for(const k in st)add(k,st[k])});
+ for(const k in store.students)add(k,store.students[k]);
+ for(const k in store.imp)add(k,store.imp[k]);
+ return Object.entries(m).map(([k,s])=>({k,...s}))}
+function renderTeacher(){
+ if(!isOwner&&!tOK){app.innerHTML='<section class="band"><div class="wrap"><h1>Багшийн хэсэг</h1><p>Нэвтрэх шаардлагатай.</p><button class="btn pri" id="op">Нэвтрэх</button></div></section>';
+  const o=()=>{pinV.value='';pinE.textContent='';try{pin.showModal()}catch(e){}};document.getElementById('op').onclick=o;o();return}
+ let all=allStudents();const classes=[...new Set(all.map(s=>s.c))].sort();
+ let L=all.filter(s=>(!tF.c||s.c===tF.c)&&(!tF.q||s.n.toLowerCase().includes(tF.q.toLowerCase()))).sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
+ const n=L.length;const avg=(d,l)=>{const v=L.map(s=>s.r[rk(d,l)]?.best).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+ const dayAvg=DAYS.map(D=>{const v=[0,1,2].map(l=>avg(D.id,l)).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null});
+ const allB=L.flatMap(s=>Object.values(s.r).map(r=>r.best));const mean=allB.length?Math.round(allB.reduce((a,b)=>a+b,0)/allB.length):null;
+ const full=L.filter(s=>stage(s)[0]==='Бие даан гүйцэтгэсэн').length;
+ const weak=dayAvg.map((v,i)=>[v,i]).filter(x=>x[0]!=null).sort((a,b)=>a[0]-b[0])[0];
+ app.innerHTML=`<section class="band hero"><div class="wrap"><span class="tag">Багшийн самбар</span><h1>Сурагчдын үр дүн</h1>
+ <p class="muted">${online?'Google Sheet-ээс уншсан бүх сурагчийн үр дүн, мөн энэ төхөөрөмж дээрх ба кодоор оруулсан үр дүн.':'Sheet холбоогүй: энэ төхөөрөмж дээрх ба кодоор оруулсан үр дүн.'} ${online?'<button class="btn" id="rf" style="min-height:36px;padding:4px 12px">↻ Шинэчлэх</button>':''}</p>
+ <div class="tiles"><div class="tile"><b>${n}</b><span>сурагч</span></div><div class="tile"><b>${mean==null?'–':mean+'%'}</b><span>дундаж гүйцэтгэл</span></div><div class="tile"><b>${full}</b><span>бие даан гүйцэтгэсэн</span></div><div class="tile"><b style="font-size:20px;padding-top:8px">${weak?esc(DAYS[weak[1]].short)+' · '+weak[0]+'%':'–'}</b><span>хамгийн сул сэдэв</span></div></div>
+ <h3 style="margin-top:18px">Өдөр, түвшин тус бүрийн дундаж</h3>
+ <div class="scroll"><table><thead><tr><th>Өдөр</th>${LVN.map(l=>`<th>${l}</th>`).join('')}<th>Давсан сурагч (3-р түвшин)</th></tr></thead><tbody>
+ ${DAYS.map(D=>`<tr><td><b>${D.short}</b></td>${[0,1,2].map(l=>{const a=avg(D.id,l);return`<td><div class="bar" style="max-width:160px"><b style="width:${a||0}%"></b></div><span class="muted">${a==null?'–':a+'%'}</span></td>`}).join('')}<td>${L.filter(s=>passed(s,D.id,2)).length}/${n}</td></tr>`).join('')}
+ </tbody></table></div></div></section>
+ <section class="band"><div class="wrap">
+ <div class="row" style="margin-bottom:14px"><select id="fc" style="width:auto"><option value="">Бүх анги</option>${classes.map(c=>`<option ${c===tF.c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+ <input id="fq" placeholder="Нэрээр хайх" value="${esc(tF.q)}" style="width:220px"><button class="btn" id="csv">Хүснэгт хуулах (Excel)</button><span class="muted" id="csvm"></span></div>
+ ${n?`<div class="scroll"><table class="stack"><thead><tr><th>Сурагч</th><th>Анги</th>${DAYS.map((D,i)=>`<th>${i+1}. ${D.short}</th>`).join('')}<th>Гүйцэтгэл</th></tr></thead><tbody>
+ ${L.map(s=>{const[st,c]=stage(s);return`<tr class="click" data-k="${esc(s.k)}"><td><b>${esc(s.n)}</b></td><td>${esc(s.c)}</td>${DAYS.map(D=>`<td>${[0,1,2].map(l=>{const b=s.r[rk(D.id,l)]?.best;return`<span class="chip ${b==null?'':b>=THR[l]?'p':'f'}" title="${LVN[l]}">${b==null?'–':b+'%'}</span>`}).join('')}</td>`).join('')}<td><span class="chip ${c}">${st}</span></td></tr>
+ ${tSel===s.k?`<tr><td colspan="${DAYS.length+3}">${detail(s)}</td></tr>`:''}`}).join('')}
+ </tbody></table></div><p class="muted">Цэнхэр: босго давсан. Улаан хүрээ: давж чадаагүй. “–”: өгөөгүй. Мөр дээр дарж дэлгэрэнгүйг харна.</p>`:'<div class="card"><h3>Одоогоор үр дүн алга</h3><p>Сурагчид сорил өгмөгц энд гарна. Онлайн биш бол сурагчийн “Багшид илгээх код”-ыг доор оруулна уу.</p></div>'}
+ <div class="card" style="margin-top:24px"><h3>Сурагчийн кодоор үр дүн оруулах</h3><p class="muted">Нэг мөрөнд нэг код. Олон кодыг зэрэг оруулж болно.</p><textarea id="imp" placeholder="MT1.…"></textarea>
+ <div class="row" style="margin-top:8px"><button class="btn pri" id="impB">Оруулах</button><span class="muted" id="impM"></span></div></div>
+ <div class="card line" style="margin-top:16px"><h3>Гүйцэтгэлийн түвшний тайлбар</h3><ul><li><b>Бие даан гүйцэтгэсэн</b>: 4+ өдрийн 3-р түвшинг (80%) давсан</li><li><b>Бага дэмжлэгтэй</b>: 3+ өдрийн 2-р түвшинг (70%) давсан</li><li><b>Чиглүүлэгтэй</b>: дор хаяж нэг 1-р түвшин (60%) давсан</li><li><b>Хараахан гүйцэтгээгүй</b>: нэг ч түвшин давуулаагүй</li></ul></div>
+ </div></section>`;
+ const rf=document.getElementById('rf');if(rf)rf.onclick=async()=>{rf.disabled=true;rf.textContent='Ачаалж байна…';try{teacherDocs=rowsToDocs(await loadSheet(tKey))}catch(e){}renderTeacher()};
+ document.getElementById('fc').onchange=e=>{tF.c=e.target.value;renderTeacher()};
+ const fq=document.getElementById('fq');fq.oninput=e=>{tF.q=e.target.value;clearTimeout(fq._t);fq._t=setTimeout(()=>{renderTeacher();const f=document.getElementById('fq');f.focus();f.setSelectionRange(f.value.length,f.value.length)},300)};
+ app.querySelectorAll('tr.click').forEach(r=>r.onclick=()=>{tSel=tSel===r.dataset.k?null:r.dataset.k;renderTeacher()});
+ document.getElementById('csv').onclick=async()=>{const rows=[['Нэр','Анги',...DAYS.flatMap((D,i)=>[0,1,2].map(l=>`Өдөр${i+1} Т${l+1}`)),'Гүйцэтгэл']];
+  L.forEach(s=>rows.push([s.n,s.c,...DAYS.flatMap(D=>[0,1,2].map(l=>s.r[rk(D.id,l)]?.best??'')),stage(s)[0]]));
+  const txt=rows.map(r=>r.join('\t')).join('\n');try{await navigator.clipboard.writeText(txt);csvm.textContent='Хуулагдлаа. Excel-д буулгана уу.'}catch(e){csvm.textContent='Хуулж чадсангүй.'}};
+ document.getElementById('impB').onclick=()=>{let ok=0,bad=0;document.getElementById('imp').value.split(/\s+/).filter(Boolean).forEach(c=>{try{if(!c.startsWith('MT1.'))throw 0;
+  const o=JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))));const r={};for(const k in o.r){const v=o.r[k];if(/^d[1-5]-[0-2]$/.test(k)&&Array.isArray(v))r[k]={best:+v[0]||0,tries:+v[1]||0,at:+v[2]||0,last:+v[0]||0,hist:[]}}
+  const p={};for(const k in (o.p||{}))if(/^d[1-5]$/.test(k))p[k]=Array.from({length:Math.min(+o.p[k]||0,10)},(_,i)=>i);
+  const n=String(o.n||'').slice(0,40),cl=String(o.c||'').slice(0,10);if(!n)throw 0;const k=keyOf(n,cl);store.imp[k]=mergeS(store.imp[k],{n,c:cl,r,p,upd:Date.now()});ok++}catch(e){bad++}});
+  persist();renderTeacher();document.getElementById('impM').textContent=`${ok} код орлоо${bad?`, ${bad} код буруу`:''}.`}}
+function detail(s){return`<div class="card"><h3>${esc(s.n)} · ${esc(s.c)}</h3><div class="scroll"><table><thead><tr><th>Өдөр</th><th>Түвшин</th><th>Хамгийн сайн</th><th>Оролдлого</th><th>Оноонуудын түүх</th><th>Сүүлд</th></tr></thead><tbody>
+ ${DAYS.flatMap((D,i)=>[0,1,2].map(l=>{const r=s.r[rk(D.id,l)];if(!r)return'';return`<tr><td>${i+1}. ${D.short}</td><td>${LVN[l]}</td><td><span class="chip ${r.best>=THR[l]?'p':'f'}">${+r.best}%</span></td><td>${+r.tries}</td><td>${(r.hist||[]).map(h=>+h[0]+'%').join(' → ')||'–'}</td><td>${r.at?new Date(+r.at).toLocaleString('mn-MN'):'–'}</td></tr>`})).join('')}
+ </tbody></table></div><p class="muted">Практик ажил: ${DAYS.map((D,i)=>`${i+1}-р өдөр ${((s.p||{})[D.id]||[]).length}/${D.prac.s.length}`).join(' · ')}</p></div>`}
+
+route();
+}
+</script>
+</body>
+</html>
